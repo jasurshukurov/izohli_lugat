@@ -10,8 +10,10 @@ import android.os.Bundle;
 import android.os.SystemClock;
 import android.text.Layout;
 import android.view.ActionMode;
+import android.view.InputDevice;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
@@ -21,6 +23,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.view.OneShotPreDrawListener;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.test.core.app.ActivityScenario;
@@ -596,6 +599,53 @@ public final class ReaderStateTest {
         } finally {
             if (before instanceof Integer) prefs.edit().putInt("fontsize", (Integer) before).apply();
             else prefs.edit().remove("fontsize").apply();
+        }
+    }
+
+    @Test public void aWheelScrollImmediatelyAfterFindSurvivesTheNextFrame() throws InterruptedException {
+        try (ActivityScenario<MainActivity> activity = ActivityScenario.launch(MainActivity.class)) {
+            openFind(activity);
+            int[] positions = new int[3];
+            CountDownLatch frame = new CountDownLatch(1);
+            activity.onActivity(screen -> {
+                ScrollView scroll = screen.findViewById(R.id.reader_scroll);
+                screen.<EditText>findViewById(R.id.find_input).setText("bosh");
+                screen.findViewById(R.id.find_next).performClick();
+                // Run after the Find jump in the very same frame. Unlike a
+                // drag, a wheel event has no touch down to cancel inertia.
+                OneShotPreDrawListener.add(scroll, () -> {
+                    positions[0] = scroll.getScrollY();
+                    turnWheel(scroll);
+                    positions[1] = scroll.getScrollY();
+                    scroll.postOnAnimation(() -> {
+                        scroll.computeScroll();
+                        positions[2] = scroll.getScrollY();
+                        frame.countDown();
+                    });
+                });
+            });
+            assertTrue("Expected a frame after the wheel event", frame.await(5, TimeUnit.SECONDS));
+            assertTrue("Wheel did not advance the passage", positions[1] > positions[0]);
+            assertEquals("A previous Find jump overrode the wheel", positions[1], positions[2]);
+        }
+    }
+
+    private static void turnWheel(ScrollView scroll) {
+        long now = SystemClock.uptimeMillis();
+        MotionEvent.PointerProperties pointer = new MotionEvent.PointerProperties();
+        pointer.id = 0;
+        pointer.toolType = MotionEvent.TOOL_TYPE_MOUSE;
+        MotionEvent.PointerCoords coords = new MotionEvent.PointerCoords();
+        coords.x = scroll.getWidth() / 2f;
+        coords.y = scroll.getHeight() / 2f;
+        coords.setAxisValue(MotionEvent.AXIS_VSCROLL, -4);
+        MotionEvent event = MotionEvent.obtain(now, now, MotionEvent.ACTION_SCROLL, 1,
+                new MotionEvent.PointerProperties[]{pointer}, new MotionEvent.PointerCoords[]{coords},
+                0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_MOUSE, 0);
+        try {
+            scroll.onGenericMotionEvent(event);
+        } finally {
+            event.recycle();
         }
     }
 

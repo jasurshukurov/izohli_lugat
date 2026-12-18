@@ -260,10 +260,11 @@ final class ReaderPane {
 
     private void jumpTo(int y) {
         pendingAnchor = null;
-        scroll.scrollTo(0, y);
-        // scrollTo leaves the previous fling running. Reset its velocity at the
-        // new position so the next animation frame cannot undo this jump.
-        scroll.fling(0);
+        // ScrollView handles back-to-back requests by cancelling the previous
+        // animation and moving immediately. fling(0) leaves one frame that
+        // can undo a newer wheel scroll just before the position is saved.
+        scroll.smoothScrollBy(0, 0);
+        scroll.smoothScrollTo(0, y);
     }
 
     private Anchor anchor() {
