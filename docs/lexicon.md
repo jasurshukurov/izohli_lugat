@@ -10,7 +10,7 @@ spellings**, plus 12,908 aliases. It restores 559 headings previously
 embedded in other definitions and 340 earlier entries, with 661 supplementary
 articles. The editorial files include 3,461 guarded headword changes,
 1,248 reviewed opening notes and 728 corrections to source passages.
-The 21,892 changes in `readings.tsv` cover 11,477 entries. A passage can
+The 21,893 changes in `readings.tsv` cover 11,477 entries. A passage can
 require several edits.
 
 ## Source material
@@ -95,6 +95,10 @@ a tax on land. Other checks cover the fraction in
 [*chaksa*](https://izoh.uz/word/chaksa), the wording in
 [*koranda*](https://izoh.uz/word/koranda) and the examples under
 [*rostgo‘y*](https://izoh.uz/word/rostgo%E2%80%98y).
+In *ko‘ngil*, a quotation from Said Ahmad’s *Qadrdon dalalar* spans
+[pages 459 and 460](https://www.ziyouz.com/books/uzbek_tilining_izohli_lugati/O%27zbek%20tilining%20izohli%20lug%27ati%20-%20K.pdf#page=173).
+We joined the lines and used the comma after *O‘lmasam* shown in
+[Rahmatullayev’s entry for *ko‘ngildan chiqarmoq*](https://tilbilig.uz/media/pdf-lugatlar/Ozbek_tilining_izohli_frazeologik_lugati.pdf/#page=160).
 Where surviving quotations disagree about a credit or the spelling of a
 title, the article keeps its own source reading. The automated checks below
 cannot establish the accuracy of every quotation or attribution.

@@ -334,6 +334,16 @@ class BundleTest(unittest.TestCase):
                 text, = self.db.execute("SELECT latin_def FROM izohli WHERE id=?", (i,)).fetchone()
                 self.assertIn(fragment, text)
 
+    def test_page_break_does_not_split_a_quotation(self):
+        text, = self.db.execute("SELECT latin_def FROM izohli WHERE id=13199 AND latin='ko‘ngil'").fetchone()
+        self.assertIn("O‘lmasam, bir yaxshi ish qilib, ko‘nglidan chiqarib yuboraman.", text)
+        # Review unexpected lower-case continuations in this edition. A new
+        # paragraph can begin with a grammatical label before a sense number.
+        for i, text in self.db.execute("SELECT id, latin_def FROM izohli WHERE instr(latin_def, char(10))"):
+            for paragraph in text.split("\n\n")[1:]:
+                if paragraph[0].islower() and not lexicon._SENSE.match(paragraph):
+                    self.fail(f"Check possible page break inside the text at {i}: {paragraph[:50]}")
+
     def test_a_similar_spelling_must_not_change_the_example(self):
         # The furnace (ko‘ra) is distinct from a sheep pen (qo‘ra), as
         # shuffling cards (chiylamoq) is from drawing (chizmoq). In the two
