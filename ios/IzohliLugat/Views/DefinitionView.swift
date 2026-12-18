@@ -13,6 +13,7 @@ struct DefinitionView: UIViewRepresentable {
     let size: Int
     let ranges: [NSRange]
     let match: Int
+    let findCommand: Int
     let jump: Jump?
     @Binding var selectedText: String
     @Environment(\.colorScheme) private var scheme
@@ -21,7 +22,10 @@ struct DefinitionView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator($selectedText) }
 
     func makeUIView(context: Context) -> ReadingTextView {
-        let text = ReadingTextView()
+        // TextKit 2 can leave a blank viewport after a distant jump in large
+        // type, even after ensuring layout. Use the same contiguous layout as
+        // iOS 15 for this bounded, read-only article.
+        let text = ReadingTextView.articleView()
         text.delegate = context.coordinator
         text.isEditable = false
         text.isSelectable = true
@@ -39,20 +43,25 @@ struct DefinitionView: UIViewRepresentable {
         defer {
             if let jump, state.jump != jump.id {
                 state.jump = jump.id
-                if jump.location == 0 { text.setContentOffset(.zero, animated: false) }
-                else { reveal(jump.location + state.bodyStart, in: text) }
+                text.jump(to: jump.location == 0 ? 0 : jump.location + state.bodyStart)
             }
         }
         let style = Style(id: entry.id, size: size, scheme: scheme, dynamicType: dynamicType)
-        guard style != state.style || state.hits != ranges || state.active != match else { return }
+        let restyle = style != state.style
+        let changedHits = state.hits != ranges
+        let refresh = restyle || changedHits
+        let previous = state.active
+        let requested = state.findCommand != findCommand
+        state.findCommand = findCommand
+        guard refresh || previous != match || requested else { return }
         state.updating = true
         defer { state.updating = false }
         let newWord = state.style?.id != entry.id
-        if state.style == style, let original = state.original {
+        let selected = text.selectedRange
+        if changedHits, !restyle, let original = state.original {
             text.textStorage.setAttributedString(original)
         }
-        let oldOffset = text.contentOffset
-        if state.style != style {
+        if restyle {
             let heading = NSMutableParagraphStyle()
             heading.paragraphSpacing = 10
             let title = NSMutableAttributedString(string: entry.word + "\n", attributes: [
@@ -65,7 +74,7 @@ struct DefinitionView: UIViewRepresentable {
             let bodyStyle = NSMutableParagraphStyle()
             bodyStyle.lineSpacing = 5
             bodyStyle.paragraphSpacing = 1
-            let pointSize = CGFloat(min(32, max(14, size)))
+            let pointSize = CGFloat(ReadingSize.bounded(size))
             let body = NSMutableAttributedString(string: definition.text, attributes: [
                 .font: Ink.serif(size: pointSize, style: .body, weight: .regular),
                 .foregroundColor: Ink.text, .paragraphStyle: bodyStyle
@@ -83,68 +92,232 @@ struct DefinitionView: UIViewRepresentable {
                                     .font: Ink.serif(size: pointSize, style: .body)], range: sense.range)
             }
             title.append(body)
-            text.attributedText = title
+            let phrase = newWord ? entry.phraseStart.flatMap(definition.phraseLocation(startingAt:)) : nil
+            text.replaceArticle(title, newWord: newWord, phrase: phrase.map { state.bodyStart + $0 })
             state.original = title
             state.style = style
-            if newWord { text.setContentOffset(.zero, animated: false) }
-            else { text.setContentOffset(oldOffset, animated: false) }
         }
         state.hits = ranges
         state.active = match
         let storage = text.textStorage
         storage.beginEditing()
-        for (index, hit) in ranges.enumerated() {
+        func highlight(_ index: Int) {
+            let hit = ranges[index]
             let range = NSRange(location: hit.location + state.bodyStart, length: hit.length)
             storage.addAttribute(.backgroundColor, value: index == match ? Ink.gold : Ink.match, range: range)
             storage.addAttribute(.foregroundColor, value: index == match ? Ink.onGold : Ink.text, range: range)
         }
+        if refresh {
+            for index in ranges.indices { highlight(index) }
+        } else if previous != match {
+            // Moving among thousands of matches changes only two highlights.
+            if ranges.indices.contains(previous) { highlight(previous) }
+            if ranges.indices.contains(match) { highlight(match) }
+        }
         storage.endEditing()
-        if ranges.indices.contains(match) {
+        if !restyle && selected.length > 0 && NSMaxRange(selected) <= storage.length {
+            text.selectedRange = selected
+        }
+        if newWord || changedHits || previous != match || requested {
+            guard ranges.indices.contains(match) else {
+                text.focusHit(nil)
+                return
+            }
             let hit = ranges[match]
-            let range = NSRange(location: hit.location + state.bodyStart, length: hit.length)
-            text.activeHit = range
-        } else {
-            text.activeHit = nil
+            text.focusHit(NSRange(location: hit.location + state.bodyStart, length: hit.length))
         }
     }
 
-    // The keyboard and split-screen resizing can shrink the text viewport
-    // after a new search hit was revealed. Keep at least one line of context.
     final class ReadingTextView: UITextView {
-        private var viewport = CGSize.zero
-        var activeHit: NSRange? { didSet { revealHit() } }
+        static func articleView() -> ReadingTextView {
+            if #available(iOS 16.0, *) {
+                return ReadingTextView(usingTextLayoutManager: false)
+            }
+            return ReadingTextView()
+        }
+
+        /// UTF-16 locations survive line wrapping and changes in type size.
+        /// Keep the line's distance from the top, including partially visible lines.
+        private struct Passage {
+            let location: Int?
+            let distance: CGFloat
+            let offset: CGFloat
+            let hitWasVisible: Bool
+        }
+
+        private var activeHit: NSRange?
+        private var pendingResize: Passage?
+        private var positioning = false
+        private var pendingHit = false
+        private var pendingPhrase: Int?
+        private var hasArticle = false
+
+        private func caret(at index: Int) -> CGRect? {
+            guard let position = position(from: beginningOfDocument, offset: index) else { return nil }
+            let rect = caretRect(for: position)
+            return rect.isNull || rect.height <= 0 ? nil : rect
+        }
+
+        private func passage() -> Passage {
+            let visible = activeHit.flatMap { caret(at: $0.location) }.map {
+                $0.maxY > bounds.minY && $0.minY < bounds.maxY
+            } ?? false
+            let point = CGPoint(x: textContainerInset.left + textContainer.lineFragmentPadding,
+                                y: bounds.minY + min(12, bounds.height / 4))
+            guard bounds.minY > 0, let position = closestPosition(to: point) else {
+                return Passage(location: nil, distance: 0, offset: max(0, bounds.minY), hitWasVisible: visible)
+            }
+            let index = offset(from: beginningOfDocument, to: position)
+            let rect = caretRect(for: position)
+            return Passage(location: rect.isNull ? nil : index, distance: rect.minY - bounds.minY,
+                           offset: bounds.minY, hitWasVisible: visible)
+        }
+
+        private func restore(_ saved: Passage) {
+            let line = saved.location.flatMap { caret(at: $0) }
+            scroll(to: line.map { $0.minY - saved.distance } ?? saved.offset)
+            // A resize must not pull the reader back to an old match after a manual scroll.
+            if saved.hitWasVisible { revealHit(explicit: false) }
+        }
+
+        private func scroll(to y: CGFloat) {
+            let bottom = max(0, contentSize.height - bounds.height)
+            setContentOffset(CGPoint(x: 0, y: min(bottom, max(0, y))), animated: false)
+        }
+
+        private func stopMomentum() {
+            guard isDecelerating, isScrollEnabled else { return }
+            // Stop the old fling even if the destination is already visible.
+            let current = contentOffset
+            isScrollEnabled = false
+            isScrollEnabled = true
+            setContentOffset(current, animated: false)
+        }
+
+        func replaceArticle(_ article: NSAttributedString, newWord: Bool, phrase: Int? = nil) {
+            positioning = true
+            defer { positioning = false }
+            let saved = newWord ? nil : pendingResize ?? passage()
+            pendingResize = nil
+            let selected = selectedRange
+            if newWord {
+                stopMomentum()
+                activeHit = nil
+                pendingHit = false
+                pendingPhrase = phrase
+            }
+            attributedText = article
+            hasArticle = article.length > 0
+            if !newWord && selected.length > 0 && NSMaxRange(selected) <= article.length {
+                selectedRange = selected
+            }
+            layoutIfNeeded()
+            if let saved { restore(saved) }
+            else {
+                scroll(to: 0)
+                revealInitialPhrase()
+            }
+        }
+
+        // The SwiftUI bridge often supplies the article before the first layout.
+        // Consume this destination once, keeping the header if there is already
+        // room to see both the expression and the start of its explanation.
+        private func revealInitialPhrase() {
+            guard !bounds.isEmpty, let index = pendingPhrase else { return }
+            pendingPhrase = nil
+            positionPassage(at: index, keepingHeader: true)
+        }
+
+        // Capture against the old layout. By layoutSubviews the new width
+        // can already have changed the number of lines above the viewport.
+        override var frame: CGRect {
+            willSet { if frame.size != newValue.size { prepareForResize() } }
+        }
+
+        override var bounds: CGRect {
+            willSet { if bounds.size != newValue.size { prepareForResize() } }
+        }
+
+        private func prepareForResize() {
+            guard hasArticle, !positioning, pendingResize == nil, !bounds.isEmpty else { return }
+            positioning = true
+            pendingResize = passage()
+            positioning = false
+        }
 
         override func layoutSubviews() {
             super.layoutSubviews()
-            guard viewport != bounds.size else { return }
-            viewport = bounds.size
-            revealHit()
+            guard !positioning, !bounds.isEmpty else { return }
+            positioning = true
+            defer { positioning = false }
+            if let saved = pendingResize {
+                pendingResize = nil
+                restore(saved)
+            }
+            revealInitialPhrase()
+            if pendingHit {
+                pendingHit = false
+                revealHit(explicit: true)
+            }
         }
 
-        private func revealHit() {
-            guard let activeHit, !bounds.isEmpty else { return }
+        func focusHit(_ range: NSRange?) {
+            activeHit = range
+            pendingHit = false
+            guard range != nil else { return }
+            pendingPhrase = nil
+            pendingResize = nil
+            stopMomentum()
+            guard !bounds.isEmpty else {
+                pendingHit = true
+                return
+            }
+            layoutIfNeeded()
+            revealHit(explicit: true)
+        }
+
+        private func revealHit(explicit: Bool) {
+            guard let activeHit else { return }
             UIView.performWithoutAnimation {
-                scrollRangeToVisible(activeHit)
-                guard let position = position(from: beginningOfDocument, offset: activeHit.location) else { return }
-                let caret = caretRect(for: position)
-                let margin = min(bounds.height / 4, max(18, caret.height))
+                guard let caret = caret(at: activeHit.location) else {
+                    scrollRangeToVisible(activeHit)
+                    return
+                }
+                let margin = explicit ? min(bounds.height / 4, max(18, caret.height)) : 0
                 if caret.minY < bounds.minY + margin || caret.maxY > bounds.maxY - margin {
-                    let offset = caret.midY - bounds.height * 0.4
-                    let bottom = max(0, contentSize.height - bounds.height)
-                    setContentOffset(CGPoint(x: 0, y: min(bottom, max(0, offset))), animated: false)
+                    // With the keyboard and Accessibility text, only a single
+                    // line may fit. Center that line instead of clipping it.
+                    let offset = caret.midY - bounds.height * (bounds.height < 2 * caret.height ? 0.5 : 0.4)
+                    scroll(to: offset)
                 }
             }
         }
-    }
 
-    private func reveal(_ index: Int, in text: UITextView) {
-        UIView.performWithoutAnimation {
-            text.scrollRangeToVisible(NSRange(location: index, length: 1))
-            text.layoutIfNeeded()
-            guard let position = text.position(from: text.beginningOfDocument, offset: index) else { return }
-            let top = text.caretRect(for: position).minY - text.textContainerInset.top
-            let bottom = max(0, text.contentSize.height - text.bounds.height)
-            text.setContentOffset(CGPoint(x: 0, y: min(bottom, max(0, top))), animated: false)
+        func jump(to index: Int) {
+            stopMomentum()
+            pendingResize = nil
+            pendingHit = false
+            pendingPhrase = nil
+            guard index > 0 else {
+                scroll(to: 0)
+                return
+            }
+            positionPassage(at: index, keepingHeader: false)
+        }
+
+        private func positionPassage(at index: Int, keepingHeader: Bool) {
+            guard index > 0, index < textStorage.length else { return }
+            UIView.performWithoutAnimation {
+                // Before the first draw TextKit can estimate distant lines. An
+                // animated range scroll can also override our exact offset.
+                layoutManager.ensureLayout(for: textContainer)
+                layoutIfNeeded()
+                guard let line = caret(at: index) else { return }
+                let context = min(2 * line.height, max(0, bounds.height - line.height))
+                if keepingHeader && line.minY >= bounds.minY && line.maxY + context <= bounds.maxY { return }
+                let inset = min(textContainerInset.top, max(0, bounds.height - line.height))
+                scroll(to: line.minY - inset)
+            }
         }
     }
 
@@ -181,16 +354,19 @@ struct DefinitionView: UIViewRepresentable {
         var jump: UUID?
         var original: NSAttributedString?
         var active = 0
+        var findCommand = 0
         var hits: [NSRange] = []
 
         init(_ selection: Binding<String>) { self.selection = selection }
 
         func textViewDidChangeSelection(_ textView: UITextView) {
             guard !updating else { return }
+            guard (1...LookupText.limit).contains(textView.selectedRange.length) else {
+                selection.wrappedValue = ""
+                return
+            }
             let value = textView.selectedTextRange.flatMap { textView.text(in: $0) } ?? ""
-            selection.wrappedValue = value.count <= 128
-                ? value.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
-                : ""
+            selection.wrappedValue = LookupText.selection(value)
         }
     }
 }

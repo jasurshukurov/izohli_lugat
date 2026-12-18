@@ -112,7 +112,6 @@ struct TopBackground: View {
                 }
             }
             .allowsHitTesting(false)
-            .accessibilityHidden(true)
     }
 }
 
@@ -193,6 +192,16 @@ struct MessageView: View {
 struct Hairline: View {
     @Environment(\.displayScale) private var scale
     var body: some View { Color(Ink.line).frame(height: 1 / scale) }
+}
+
+enum ReadingSize {
+    static let standard = 18
+    static let range = 14...32
+
+    // Restored preferences can be outside the bounds enforced by the stepper.
+    static func bounded(_ value: Int) -> Int {
+        min(range.upperBound, max(range.lowerBound, value))
+    }
 }
 
 enum ReadingTheme: String, CaseIterable {

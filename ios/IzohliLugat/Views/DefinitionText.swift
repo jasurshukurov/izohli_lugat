@@ -14,9 +14,20 @@ struct DefinitionText {
     let senses: [Sense]
     let navigable: Bool
 
+    /// SQLite counts Unicode scalars from one. UITextView counts UTF-16 units from zero.
+    func phraseLocation(startingAt preview: Int) -> Int? {
+        guard preview > 0, preview <= text.utf8.count,
+              let start = text.unicodeScalars.index(text.startIndex, offsetBy: preview - 1, limitedBy: text.endIndex),
+              start < text.endIndex else { return nil }
+        return start.utf16Offset(in: text)
+    }
+
     private static let originPattern = try? NSRegularExpression(pattern: #"^\[[^\]\n]{1,220}\](?= )"#)
+    // Printed grammatical labels can precede a number, including parenthesized forms.
+    private static let label = #"(?:(?:[a-z‘’]{1,9}\.){1,2}|[1-3]-sh\.|ot,?|son"#
+        + #"|kam qo‘ll\.|dona son|\([^()\n]{1,110}\))"#
     private static let sensePattern = try? NSRegularExpression(
-        pattern: #"(?m)^(?:[a-z‘’]{1,6}\. ){0,4}([1-9][0-9]?)[.)](?= )"#
+        pattern: #"(?m)^(?:\#(label) ){0,5}([1-9][0-9]?)[.)](?= )"#
     )
 
     init(_ definition: String) {
@@ -40,10 +51,7 @@ struct DefinitionText {
             let excerpt = body.substring(with: NSRange(location: token.location,
                                                        length: NSMaxRange(line) - token.location))
                 .trimmingCharacters(in: .whitespacesAndNewlines)
-            let prefix = excerpt.prefix(95)
-            let boundary = prefix.lastIndex(of: " ") ?? prefix.endIndex
-            let short = prefix.distance(from: prefix.startIndex, to: boundary) > 4 ? prefix[..<boundary] : prefix
-            let preview = excerpt.count <= 96 ? excerpt : String(short) + "…"
+            let preview = PreviewText.clipped(excerpt, limit: 96, minimum: 5)
             return Sense(id: id, range: token, preview: preview)
         }
         navigable = range.length >= 640 && senses.count >= 3 &&

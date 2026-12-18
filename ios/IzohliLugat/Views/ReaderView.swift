@@ -6,7 +6,7 @@ struct ReaderView: View {
     let definition: DefinitionText
     let split: Bool
     let settings: () -> Void
-    @AppStorage("readingSize") private var size = 18
+    @AppStorage("readingSize") private var size = ReadingSize.standard
     @State private var selectedText = ""
     @State private var sharing = false
     @State private var showSenses = false
@@ -16,17 +16,15 @@ struct ReaderView: View {
     @State private var query = ""
     @State private var hits: [NSRange] = []
     @State private var match = 0
+    @State private var findCommand = 0
     @FocusState private var searchFocused: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.verticalSizeClass) private var height
 
     private var shareText: String { entry.word + "\n\n" + entry.definition }
 
-    private var bookmarkValue: String {
-        let state = entry.isFavorite ? "Saqlangan" : "Saqlanmagan"
-        return entry.hasHomonyms ? "\(state). \(entry.snippet)" : state
-    }
-
     var body: some View {
+        let bookmark = BookmarkAccessibility(entry, inList: false, unavailable: model.libraryUnavailable)
         VStack(spacing: 0) {
             if !finding || height != .compact {
                 HStack(spacing: 0) {
@@ -58,13 +56,13 @@ struct ReaderView: View {
                         sharing = true
                     }
                     ToolButton(symbol: entry.isFavorite ? "bookmark.fill" : "bookmark",
-                               label: entry.isFavorite ? "Saqlanganlardan olib tashlash" : "So‘zni saqlash",
+                               label: bookmark.label,
                                id: "reader.favorite") {
                         model.toggleFavorite(entry)
                     }
-                    .disabled(model.writing)
+                    .disabled(model.writing || model.libraryUnavailable)
                     .keyboardShortcut("d", modifiers: .command)
-                    .accessibilityValue(bookmarkValue)
+                    .accessibilityValue(bookmark.value ?? "")
                 }
                 .padding(.horizontal, 6)
                 .frame(minHeight: height == .compact ? 44 : 56)
@@ -72,7 +70,7 @@ struct ReaderView: View {
             }
             if finding { findBar }
             DefinitionView(entry: entry, definition: definition, size: size, ranges: hits,
-                           match: match, jump: jump, selectedText: $selectedText)
+                           match: match, findCommand: findCommand, jump: jump, selectedText: $selectedText)
                 .frame(maxWidth: 770)
                 .frame(maxWidth: .infinity)
                 .overlay(alignment: .bottom) {
@@ -90,7 +88,7 @@ struct ReaderView: View {
                             }
                     }
                 }
-            if !selectedText.isEmpty {
+            if !selectedText.isEmpty && !finding {
                 Hairline()
                 Button {
                     model.selectSection(.dictionary, search: selectedText)
@@ -160,52 +158,89 @@ struct ReaderView: View {
     }
 
     private var findBar: some View {
-        HStack(spacing: 0) {
-            HStack(spacing: 4) {
-                TextField("So‘z yoki ibora", text: $query)
-                    .textInputAutocapitalization(.never)
-                    .disableAutocorrection(true)
-                    .submitLabel(.search)
-                    .focused($searchFocused)
-                    .accessibilityLabel("So‘z yoki ibora")
-                    .accessibilityIdentifier("find.input")
-                    .onChange(of: query) { text in
-                        if text.count > 128 { query = String(text.prefix(128)); return }
-                        match = 0
-                        hits = TextMatches.ranges(in: entry.definition, for: text)
-                    }
-                    .onSubmit { searchFocused = false }
-                if !query.isEmpty {
-                    Text(hits.isEmpty ? "0" : "\(match + 1)/\(hits.count)")
-                        .monospacedDigit().font(.caption)
-                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                        .foregroundColor(Color(Ink.secondary))
-                        .accessibilityIdentifier("find.count")
-                }
-            }
-            .padding(.horizontal, 10)
-            .frame(minHeight: 42)
-            .background(Color(Ink.surface), in: RoundedRectangle(cornerRadius: 10))
+        // Keep the same text field (and its caret) while rotating. With large
+        // text the count needs a row of its own for matches such as 3150/3150.
+        let stacked = typeSize.isAccessibilitySize && height != .compact
+        return VStack(spacing: stacked ? 4 : 0) {
             HStack(spacing: 0) {
-                ToolButton(symbol: "chevron.up", label: "Oldingi natija", id: "find.previous") {
-                    if !hits.isEmpty { match = (match - 1 + hits.count) % hits.count }
+                HStack(spacing: 4) {
+                    TextField("So‘z yoki ibora", text: Binding(get: { query }, set: { query = LookupText.limited($0) }),
+                              prompt: Text("So‘z yoki ibora").font(typeSize.isAccessibilitySize ? .caption : .body))
+                        .textInputAutocapitalization(.never)
+                        .disableAutocorrection(true)
+                        .submitLabel(.search)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(minWidth: 60, minHeight: 44)
+                        .focused($searchFocused)
+                        .accessibilityLabel("So‘z yoki ibora")
+                        .accessibilityIdentifier("find.input")
+                        .onChange(of: query) { text in
+                            match = 0
+                            hits = TextMatches.ranges(in: entry.definition, for: text)
+                        }
+                        .onSubmit { searchFocused = false }
+                    if !stacked { matchCount }
                 }
-                .keyboardShortcut("g", modifiers: [.shift, .command])
-                ToolButton(symbol: "chevron.down", label: "Keyingi natija", id: "find.next") {
-                    if !hits.isEmpty { match = (match + 1) % hits.count }
-                }
-                .keyboardShortcut("g", modifiers: .command)
+                .padding(.horizontal, 10)
+                .background(Color(Ink.surface), in: RoundedRectangle(cornerRadius: 10))
+                if !stacked { findControls }
             }
-            .disabled(hits.isEmpty)
-            .opacity(hits.isEmpty ? 0.5 : 1)
-            ToolButton(symbol: "xmark", label: "Qidiruvni yopish", id: "find.close", action: toggleFind)
-                .keyboardShortcut(height == .compact ? KeyboardShortcut("f", modifiers: .command) : .cancelAction)
+            if stacked {
+                HStack(spacing: 0) {
+                    matchCount
+                    Spacer(minLength: 0)
+                    findControls
+                }
+            }
         }
         .padding(.leading, 14)
         .padding(.trailing, 6)
         .padding(.bottom, 8)
         .background(TopBackground(ornament: false))
         .onAppear { searchFocused = true }
+    }
+
+    @ViewBuilder private var matchCount: some View {
+        if !query.isEmpty {
+            let count = hits.isEmpty ? "0" : "\(match + 1)/\(hits.count)"
+            Text(count)
+                .monospacedDigit()
+                .font(.caption)
+                .lineLimit(1)
+                .minimumScaleFactor(0.45)
+                .frame(minWidth: 44, minHeight: 44)
+                .foregroundColor(Color(typeSize.isAccessibilitySize && height != .compact ? Ink.onHeader : Ink.secondary))
+                .contentShape(Rectangle())
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(count)
+                .accessibilityAddTraits(.isStaticText)
+                .accessibilityIdentifier("find.count")
+        }
+    }
+
+    private func moveMatch(by offset: Int) {
+        guard !hits.isEmpty else { return }
+        match = (match + offset + hits.count) % hits.count
+        // A single result wraps to itself. Repeating the command should still
+        // bring it back after the reader has scrolled to a different passage.
+        findCommand &+= 1
+    }
+
+    @ViewBuilder private var findControls: some View {
+        HStack(spacing: 0) {
+            ToolButton(symbol: "chevron.up", label: "Oldingi natija", id: "find.previous") {
+                moveMatch(by: -1)
+            }
+            .keyboardShortcut("g", modifiers: [.shift, .command])
+            ToolButton(symbol: "chevron.down", label: "Keyingi natija", id: "find.next") {
+                moveMatch(by: 1)
+            }
+            .keyboardShortcut("g", modifiers: .command)
+        }
+        .disabled(hits.isEmpty)
+        .opacity(hits.isEmpty ? 0.5 : 1)
+        ToolButton(symbol: "xmark", label: "Qidiruvni yopish", id: "find.close", action: toggleFind)
+            .keyboardShortcut(height == .compact ? KeyboardShortcut("f", modifiers: .command) : .cancelAction)
     }
 }
 

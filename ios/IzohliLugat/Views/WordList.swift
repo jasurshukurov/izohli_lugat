@@ -7,12 +7,18 @@ struct WordList: UIViewRepresentable {
     let model: DictionaryModel
     let selectedID: Int64?
     let writing: Bool
+    let onOpen: () -> Void
     @AppStorage("showPreviews") private var showPreviews = true
     @Environment(\.dynamicTypeSize) private var typeSize
 
     func makeCoordinator() -> Coordinator { Coordinator(model) }
 
     func makeUIView(context: Context) -> UITableView {
+        Self.makeTable(context.coordinator)
+    }
+
+    @MainActor
+    static func makeTable(_ coordinator: Coordinator) -> UITableView {
         let table = ResultsTable(frame: .zero, style: .plain)
         table.accessibilityIdentifier = "browse.results"
         table.backgroundColor = Ink.paper
@@ -24,12 +30,15 @@ struct WordList: UIViewRepresentable {
         table.estimatedRowHeight = 98
         table.sectionHeaderTopPadding = 0
         table.register(WordCell.self, forCellReuseIdentifier: "word")
-        table.dataSource = context.coordinator
-        table.delegate = context.coordinator
+        table.dataSource = coordinator
+        table.delegate = coordinator
         return table
     }
 
     func updateUIView(_ table: UITableView, context: Context) {
+        table.accessibilityElementsHidden = !context.environment.isEnabled
+        table.isUserInteractionEnabled = context.environment.isEnabled
+        context.coordinator.onOpen = onOpen
         context.coordinator.apply(snapshot, selection: selectedID, writing: writing,
                                   showPreviews: showPreviews,
                                   previewLines: showPreviews || typeSize.isAccessibilitySize ? 2 : 1, to: table)
@@ -51,6 +60,7 @@ struct WordList: UIViewRepresentable {
         private var first = 0
         private var rows: [WordEntry] = []
         var fetch: Task<Void, Never>?
+        var onOpen: (() -> Void)?
 
         init(_ model: DictionaryModel) { self.model = model }
 
@@ -91,6 +101,7 @@ struct WordList: UIViewRepresentable {
 
         private func restore(_ table: UITableView, position: Int, delta: CGFloat) {
             adjusting = true
+            (table as? ResultsTable)?.releaseAnchor()
             table.reloadData()
             // The first layout establishes the real width and self-sizing
             // row heights. Scrolling to an estimated frame clips the headword.
@@ -115,32 +126,36 @@ struct WordList: UIViewRepresentable {
             let bottom = max(0, table.contentSize.height - table.bounds.height)
             let offset = min(bottom, table.rectForRow(at: path).minY + max(0, delta))
             table.setContentOffset(CGPoint(x: 0, y: offset), animated: false)
-            if position > first && !table.isTracking && !table.isDecelerating {
-                // Self-sizing cells measured during the jump can change the
-                // positions of rows above it on the following layout pass.
-                Task { @MainActor [weak self, weak table, id = snapshot?.id] in
-                    guard let self, self.snapshot?.id == id, let table,
-                          !table.isTracking, !table.isDecelerating,
-                          self.first + path.row == position, self.rows.indices.contains(path.row) else { return }
-                    table.layoutIfNeeded()
-                    let offset = table.rectForRow(at: path).minY + max(0, delta)
-                    let maximum = max(0, table.contentSize.height - table.bounds.height)
-                    table.setContentOffset(CGPoint(x: 0, y: min(offset, maximum)), animated: false)
-                }
+            // VoiceOver and keyboard focus cannot pull past the first row.
+            // Settle the exact jump before adding the preceding words above it.
+            if position == first && first > 0 {
+                requestPage(near: position, in: table)
             }
+            if position > first {
+                (table as? ResultsTable)?.preserve(path, delta: max(0, delta))
+            }
+        }
+
+        // Scrolling can reverse during a fetch. Discard a late page
+        // if adding it would evict any of the currently visible rows.
+        static func trimCount(rows: Int, added: Int, prepend: Bool, firstVisible: Int, lastVisible: Int) -> Int? {
+            let overflow = max(0, rows + added - 3 * DictionaryModel.pageSize)
+            let available = prepend ? rows - 1 - lastVisible : firstVisible
+            return overflow <= available ? overflow : nil
         }
 
         func scrollViewDidScroll(_ scrollView: UIScrollView) {
             guard !adjusting, let snapshot, let table = scrollView as? UITableView,
-                  let anchor = top(of: table), let last = table.indexPathsForVisibleRows?.last else { return }
+                  let anchor = top(of: table) else { return }
             model.remember(position: anchor.position, for: snapshot)
-            guard !snapshot.suggested, fetch == nil else { return }
+            requestPage(near: anchor.position, in: table)
+        }
 
+        private func requestPage(near position: Int, in table: UITableView) {
+            guard let snapshot, !snapshot.suggested, fetch == nil,
+                  let last = table.indexPathsForVisibleRows?.last else { return }
             let size = DictionaryModel.pageSize
-            // On an alphabet jump the first loaded row is deliberately at
-            // the top. Prepend only when the reader scrolls toward earlier words.
-            let towardStart = table.contentOffset.y < 0 || table.panGestureRecognizer.velocity(in: table).y > 0
-            let prepend = first > 0 && anchor.position - first < 12 && (first != snapshot.target || towardStart)
+            let prepend = first > 0 && position - first < 12
             let append = first + rows.count < snapshot.page.total && last.row >= rows.count - 12
             guard prepend || append else { return }
             let start = prepend ? max(0, first - size) : first + rows.count
@@ -151,17 +166,37 @@ struct WordList: UIViewRepresentable {
                     try Task.checkCancellation()
                     guard let self, let table, self.snapshot?.id == snapshot.id else { return }
                     defer { self.fetch = nil }
-                    guard !page.entries.isEmpty, let top = self.top(of: table) else { return }
+                    guard self.model.result?.id == snapshot.id else { return }
+                    guard page.total == snapshot.page.total, page.entries.count == min(limit, page.total - start) else {
+                        self.model.reload(keepVisible: true)
+                        return
+                    }
+                    guard let top = self.top(of: table), let last = table.indexPathsForVisibleRows?.last,
+                          let trim = Self.trimCount(rows: self.rows.count, added: page.entries.count, prepend: prepend,
+                                                    firstVisible: top.position - self.first, lastVisible: last.row) else {
+                        return
+                    }
                     if prepend {
                         self.first = start
+                        self.rows.removeLast(trim)
                         self.rows.insert(contentsOf: page.entries, at: 0)
-                        if self.rows.count > 3 * size { self.rows.removeLast(size) }
-                    } else {
-                        self.rows.append(contentsOf: page.entries)
-                        if self.rows.count > 3 * size {
-                            self.rows.removeFirst(size)
-                            self.first += size
+                        if trim == 0, table.window != nil, !table.bounds.isEmpty {
+                            // Keep the visible cells and their accessibility focus.
+                            // Re-anchor to the live row, including a partial scroll
+                            // that occurred while this page was loading.
+                            self.adjusting = true
+                            (table as? ResultsTable)?.releaseAnchor()
+                            UIView.performWithoutAnimation {
+                                let paths = page.entries.indices.map { IndexPath(row: $0, section: 0) }
+                                table.insertRows(at: paths, with: .none)
+                                self.align(table, position: top.position, delta: top.delta)
+                            }
+                            return
                         }
+                    } else {
+                        self.first += trim
+                        self.rows.removeFirst(trim)
+                        self.rows.append(contentsOf: page.entries)
                     }
                     self.restore(table, position: top.position, delta: top.delta)
                 } catch {
@@ -174,28 +209,48 @@ struct WordList: UIViewRepresentable {
 
         func tableView(_ table: UITableView, cellForRowAt path: IndexPath) -> UITableViewCell {
             let cell = table.dequeueReusableCell(withIdentifier: "word", for: path) as! WordCell
+            guard let snapshot else { return cell }
             let entry = rows[path.row]
-            cell.configure(entry, query: snapshot?.query ?? "", section: snapshot?.section ?? .dictionary,
-                           showPreviews: showPreviews, previewLines: previewLines, model: model)
+            cell.configure(entry, snapshot: snapshot, showPreviews: showPreviews,
+                           previewLines: previewLines, model: model) { [weak self] in self?.onOpen?() }
             cell.update(active: selectedID == entry.id, writing: writing)
             return cell
         }
 
+        func tableView(_ table: UITableView, willDisplay cell: UITableViewCell, forRowAt path: IndexPath) {
+            // UIKit may configure a prefetched row before a split-view selection changes.
+            guard let cell = cell as? WordCell else { return }
+            cell.update(active: selectedID == cell.entryID, writing: writing)
+        }
+
         func tableView(_ table: UITableView, didSelectRowAt path: IndexPath) {
             table.deselectRow(at: path, animated: true)
-            if rows.indices.contains(path.row) { model.open(id: rows[path.row].id) }
+            guard model.result?.id == snapshot?.id, rows.indices.contains(path.row) else { return }
+            let id = rows[path.row].id
+            // A reselected article can keep the same identity, including when
+            // reached through a spelling suggestion. End search on activation.
+            onOpen?()
+            model.open(id: id)
         }
 
         func tableView(_ table: UITableView, trailingSwipeActionsConfigurationForRowAt path: IndexPath)
             -> UISwipeActionsConfiguration? {
-            guard !writing, snapshot?.section == .history, rows.indices.contains(path.row) else { return nil }
-            let entry = rows[path.row]
-            let remove = UIContextualAction(style: .destructive, title: "O‘chirish") { [weak self] _, _, complete in
-                self?.model.removeFromHistory(entry.id)
-                complete(true)
+            guard !writing, let snapshot, snapshot.section == .history, model.canEditList(snapshot.id),
+                  rows.indices.contains(path.row) else { return nil }
+            let remove = historyAction(for: rows[path.row].id, resultID: snapshot.id)
+            return UISwipeActionsConfiguration(actions: [remove])
+        }
+
+        func historyAction(for entryID: Int64, resultID: UUID) -> UIContextualAction {
+            let remove = UIContextualAction(style: .destructive, title: "O‘chirish") { [weak model] _, _, complete in
+                guard let model, model.canEditList(resultID) else {
+                    complete(false)
+                    return
+                }
+                model.removeFromHistory(entryID, completion: complete)
             }
             remove.image = UIImage(systemName: "trash")
-            return UISwipeActionsConfiguration(actions: [remove])
+            return remove
         }
     }
 }
@@ -203,8 +258,34 @@ struct WordList: UIViewRepresentable {
 private final class ResultsTable: UITableView {
     var afterLayout: (() -> Void)?
 
+    // UIKit can replace estimates for a whole page when an accessibility
+    // client asks about offscreen cells. Preserve the headword at the top
+    // only while the table is still at the offset we set ourselves.
+    private var anchor: (path: IndexPath, delta: CGFloat, offset: CGFloat)?
+
+    func preserve(_ path: IndexPath, delta: CGFloat) {
+        anchor = (path, delta, contentOffset.y)
+    }
+
+    func releaseAnchor() {
+        anchor = nil
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
+        if let saved = anchor {
+            if isTracking || isDecelerating || abs(contentOffset.y - saved.offset) > 0.5 ||
+                saved.path.row >= numberOfRows(inSection: 0) {
+                releaseAnchor()
+            } else {
+                let bottom = max(0, contentSize.height - bounds.height)
+                let offset = min(bottom, rectForRow(at: saved.path).minY + saved.delta)
+                if abs(offset - saved.offset) > 0.5 {
+                    anchor?.offset = offset
+                    setContentOffset(CGPoint(x: 0, y: offset), animated: false)
+                }
+            }
+        }
         guard window != nil, !bounds.isEmpty, let action = afterLayout else { return }
         afterLayout = nil
         action()
@@ -212,21 +293,20 @@ private final class ResultsTable: UITableView {
 }
 
 private final class EntryButton: UIStackView {
-    var open: (() -> Void)?
+    var open: (() -> Bool)?
 
     override func accessibilityActivate() -> Bool {
-        guard let open else { return false }
-        open()
-        return true
+        open?() ?? false
     }
 }
 
-private final class WordCell: UITableViewCell {
+final class WordCell: UITableViewCell {
     private let title = UILabel()
     private let preview = UILabel()
     private let bookmark = UIButton(type: .system)
     private let content = EntryButton()
     private var entry: WordEntry?
+    private var resultID: UUID?
     private weak var model: DictionaryModel?
     var entryID: Int64? { entry?.id }
 
@@ -269,13 +349,13 @@ private final class WordCell: UITableViewCell {
 
     required init?(coder: NSCoder) { nil }
 
-    func configure(_ entry: WordEntry, query: String, section: LibrarySection,
-                   showPreviews: Bool, previewLines: Int, model: DictionaryModel) {
+    func configure(_ entry: WordEntry, snapshot: BrowseResult, showPreviews: Bool,
+                   previewLines: Int, model: DictionaryModel, onOpen: (() -> Void)? = nil) {
         self.entry = entry
         self.model = model
         let word = entry.word
         let text = NSMutableAttributedString(string: word)
-        if let match = TextMatches.ranges(in: word, for: query).first {
+        for match in TextMatches.ranges(in: word, for: SearchKey.lookup(snapshot.query)) {
             text.addAttribute(.backgroundColor, value: Ink.match, range: match)
         }
         title.attributedText = text
@@ -286,16 +366,24 @@ private final class WordCell: UITableViewCell {
         bookmark.setImage(UIImage(systemName: saved ? "bookmark.fill" : "bookmark"), for: .normal)
         bookmark.tintColor = saved ? Ink.saved : Ink.muted
         bookmark.accessibilityIdentifier = "bookmark.\(word)"
-        bookmark.accessibilityValue = entry.hasHomonyms ? entry.snippet : nil
-        bookmark.accessibilityLabel = saved ? "“\(word)” so‘zini saqlanganlardan olib tashlash" : "“\(word)” so‘zini saqlash"
         content.accessibilityIdentifier = "word.\(word)"
         content.accessibilityLabel = word
         content.accessibilityValue = entry.snippet
-        content.open = { [weak model] in model?.open(id: entry.id) }
+        // VoiceOver can retain a cell briefly after its query has changed.
+        // Apply the same snapshot check as a direct tap on the row.
+        let resultID = snapshot.id
+        self.resultID = resultID
+        content.open = { [weak model] in
+            guard let model, model.result?.id == resultID else { return false }
+            onOpen?()
+            model.open(id: entry.id)
+            return true
+        }
         content.accessibilityCustomActions = []
-        if section == .history {
+        if snapshot.section == .history {
             content.accessibilityCustomActions = [UIAccessibilityCustomAction(name: "Tarixdan o‘chirish") { [weak model] _ in
-                model?.removeFromHistory(entry.id)
+                guard let model, model.canEditList(resultID) else { return false }
+                model.removeFromHistory(entry.id)
                 return true
             }]
         }
@@ -304,10 +392,16 @@ private final class WordCell: UITableViewCell {
     func update(active: Bool, writing: Bool) {
         backgroundColor = active ? Ink.tint : Ink.paper
         content.accessibilityTraits = active ? [.button, .selected] : .button
-        bookmark.isEnabled = !writing
+        guard let entry, let resultID else { return }
+        let unavailable = model?.libraryUnavailable ?? true
+        let accessibility = BookmarkAccessibility(entry, inList: true, unavailable: unavailable)
+        bookmark.accessibilityLabel = accessibility.label
+        bookmark.accessibilityValue = accessibility.value
+        bookmark.isEnabled = !writing && model?.canEditList(resultID) == true
     }
 
     @objc private func saveWord() {
-        if let entry { model?.toggleFavorite(entry) }
+        guard let model, let entry, let resultID, model.canEditList(resultID) else { return }
+        model.toggleFavorite(entry)
     }
 }

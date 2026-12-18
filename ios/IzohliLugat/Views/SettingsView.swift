@@ -4,19 +4,25 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
     @AppStorage("readingTheme") private var theme = ReadingTheme.system
-    @AppStorage("readingSize") private var size = 18
+    @AppStorage("readingSize") private var storedSize = ReadingSize.standard
     @AppStorage("showPreviews") private var showPreviews = true
     @ScaledMetric(relativeTo: .body) private var base: CGFloat = 1
+
+    private var size: Int { ReadingSize.bounded(storedSize) }
+
+    private var sizeBinding: Binding<Int> {
+        Binding(get: { size }, set: { storedSize = ReadingSize.bounded($0) })
+    }
 
     var body: some View {
         NavigationView {
             Form {
-                Section("O‘qish") {
+                Section(header: Text("O‘qish").foregroundColor(Color(Ink.secondary))) {
                     VStack(alignment: .leading, spacing: 8) {
                         if typeSize > .large {
                             Text("Matn o‘lchami").accessibilityHidden(true)
                         }
-                        Stepper(value: $size, in: 14...32) {
+                        Stepper(value: sizeBinding, in: ReadingSize.range) {
                             HStack {
                                 if typeSize <= .large {
                                     Text("Matn o‘lchami")
@@ -35,7 +41,7 @@ struct SettingsView: View {
                         .foregroundColor(Color(Ink.text))
                         .lineSpacing(4)
                         .padding(.vertical, 12)
-                    if typeSize.isAccessibilitySize {
+                    if typeSize >= .xxLarge {
                         appearancePicker.pickerStyle(.inline)
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Ro‘yxatda izohlarni ko‘rsatish").accessibilityHidden(true)
@@ -46,7 +52,7 @@ struct SettingsView: View {
                         previewToggle
                     }
                 }
-                Section("Ilova haqida") {
+                Section(header: Text("Ilova haqida").foregroundColor(Color(Ink.secondary))) {
                     NavigationLink {
                         PrivacyView()
                     } label: {
@@ -64,7 +70,7 @@ struct SettingsView: View {
                     Text("Izohdagi so‘zni belgilang va uning ma’nosini lug‘atdan qidiring.")
                     Text("Lug‘at so‘zning asosiy shaklini ham taklif qiladi. Masalan, “yozgan” deb qidirsangiz, “yozmoq” so‘zining izohlarini ko‘rasiz.")
                 }
-                Section("Manba") {
+                Section(header: Text("Manba").foregroundColor(Color(Ink.secondary))) {
                     Text("“O‘zbek tilining izohli lug‘ati”\n“O‘zbekiston milliy ensiklopediyasi” Davlat ilmiy nashriyoti")
                     credit("Ilova muallifi", "Jasur Shukurov, 2017")
                     credit("Hamkor", "O‘zbekiston yoshlar ittifoqi")
@@ -77,7 +83,9 @@ struct SettingsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Tayyor") { dismiss() }
+                    Button { dismiss() } label: {
+                        Text("Tayyor").font(.body.bold()).foregroundColor(Color(Ink.text)).frame(minHeight: 44)
+                    }
                         .accessibilityIdentifier("settings.close")
                 }
             }
@@ -95,8 +103,10 @@ struct SettingsView: View {
     }
 
     private var previewToggle: some View {
-        Toggle("Ro‘yxatda izohlarni ko‘rsatish", isOn: $showPreviews)
-            .accessibilityIdentifier("settings.previews")
+        Toggle(isOn: $showPreviews) {
+            Text("Ro‘yxatda izohlarni ko‘rsatish").fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityIdentifier("settings.previews")
     }
 
     private func credit(_ heading: String, _ value: String) -> some View {
@@ -141,9 +151,12 @@ struct AlphabetView: View {
     @ScaledMetric private var minimum: CGFloat = 46
 
     var body: some View {
+        // Let the letters grow with Dynamic Type without scaling the blank
+        // space around a single letter to the full height of a text paragraph.
+        let tile = min(96, max(46, minimum))
         NavigationView {
             ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: max(minimum, 46)), spacing: 10)], spacing: 10) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: tile), spacing: 10)], spacing: 10) {
                     ForEach(letters, id: \.self) { letter in
                         Button {
                             dismiss()
@@ -151,8 +164,10 @@ struct AlphabetView: View {
                         } label: {
                             Text(String(letter))
                                 .font(.system(.title3, design: .serif).bold())
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
                                 .foregroundColor(Color(Ink.heading))
-                                .frame(maxWidth: .infinity, minHeight: max(minimum + 6, 48))
+                                .frame(maxWidth: .infinity, minHeight: tile + 6)
                                 .background(Color(Ink.tint), in: RoundedRectangle(cornerRadius: 12))
                         }
                         .accessibilityIdentifier("letter.\(letter)")
@@ -160,6 +175,7 @@ struct AlphabetView: View {
                 }
                 .padding(20)
             }
+            .accessibilityIdentifier("alphabet.grid")
             .background(Color(Ink.paper))
             .navigationTitle("Alifbo")
             .navigationBarTitleDisplayMode(.inline)

@@ -1,10 +1,12 @@
 # Izohli lug‘at for iPhone and iPad
 
-The native SwiftUI app runs on iOS and iPadOS 15 or later. It searches the same offline dictionary as Android. UIKit handles long, selectable definitions and a paged word list. The app has no third-party runtime dependencies.
+The native SwiftUI app targets iOS and iPadOS 15 or later. It searches the same offline dictionary as Android. UIKit handles long, selectable definitions and a paged word list. The app has no third-party runtime dependencies.
+
+For a direct lookup, try **ko‘zingga qara** or **кўзингга қара**. The result previews the expression, and tapping it opens the relevant part of **ko‘z**. Scrolling away, changing the text size or saving the word preserves your reading position. A bookmark saves the whole article.
 
 ## Trying the Simulator build
 
-On a Mac with Xcode, unzip `Izohli-Lugat-iOS-Simulator.zip` and start an iPhone or iPad in Simulator. Drag `IzohliLugat.app` onto that device, then open **Izohli lug‘at** on its Home Screen. The ZIP is for Simulator only. Installing on a physical device requires an Apple-signed build.
+On an Apple silicon Mac with Xcode, unzip `Izohli-Lugat-iOS-Simulator.zip` and start an iPhone or iPad in Simulator. Drag `IzohliLugat.app` onto that device, then open **Izohli lug‘at** on its Home Screen. The ZIP is for Simulator only. A development IPA installs only on devices covered by its provisioning profile. App Store distribution requires a separate export.
 
 ## Building from source
 
@@ -16,6 +18,7 @@ The Xcode project is included. When adding or removing files or changing build s
 
 | Keys | Action |
 | --- | --- |
+| ⌘1, ⌘2, ⌘3 | Switch to Dictionary, Saved or History when the tabs are visible |
 | ⌘L | Focus the word list search box |
 | ⌘F | Open or close Find in a definition |
 | ⌘G or ⇧⌘G | Go to the next or previous match |
@@ -33,7 +36,7 @@ xcodebuild -project IzohliLugat.xcodeproj -scheme IzohliLugat \
   -parallel-testing-enabled NO test
 ```
 
-The tests validate lookup keys and text ranges against the bundled dictionary. They cover spelling and root-word suggestions, Cyrillic input, homonyms, saved words, history, reader navigation, rotation, privacy and shared state across iPad windows. Each UI test starts with separate storage and preferences.
+The tests validate lookup keys, expression locations and text ranges against the bundled dictionary. They cover spelling and root-word suggestions, Cyrillic input, homonyms, saved words, history, reader navigation, rotation, privacy and shared state across iPad windows. Each UI test starts with separate storage and preferences. The [release checks](../docs/testing.md) identify the runtimes and text sizes tested.
 
 An unsigned device build verifies the Release configuration.
 

@@ -1,4 +1,23 @@
+import UIKit
 import XCTest
+
+extension XCUIApplication {
+    /// SwiftUI lists don't create offscreen controls until they scroll into view.
+    /// Move less than one page at a time so a short row can't be skipped.
+    @MainActor
+    func revealBelow(_ element: XCUIElement, showBottom: Bool = false,
+                     file: StaticString = #filePath, line: UInt = #line) {
+        for _ in 0..<12 {
+            if element.exists && element.isHittable && (!showBottom || element.frame.maxY <= frame.maxY - 8) {
+                return
+            }
+            let start = coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72))
+            let end = coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0.15)
+        }
+        XCTAssertTrue(element.exists && element.isHittable, "Could not reach \(element)", file: file, line: line)
+    }
+}
 
 /// The app uses an isolated library and preferences for every test session.
 @MainActor
@@ -36,12 +55,60 @@ final class DictionaryUITests: XCTestCase {
         add(attachment)
     }
 
+    // The counter and caret can be correct while the text view renders a
+    // blank page. Check for the active gold highlight inside the article,
+    // excluding the toolbar, count and keyboard.
+    private func assertMatch(in app: XCUIApplication, visible: Bool = true,
+                             file: StaticString = #filePath, line: UInt = #line) {
+        let capture = item("reader.content", in: app).screenshot()
+        let width = Int(capture.image.size.width), height = Int(capture.image.size.height)
+        guard let image = capture.image.cgImage, width > 0, height > 0,
+              let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let rgb = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
+                                  bytesPerRow: width * 4, space: space,
+                                  bitmapInfo: CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue),
+              let pixels = rgb.data?.assumingMemoryBound(to: UInt8.self) else {
+            return XCTFail("Could not read the article screenshot", file: file, line: line)
+        }
+        rgb.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let gold = withExtendedLifetime(rgb) {
+            var total = 0
+            for i in stride(from: 0, to: width * height * 4, by: 4) {
+                if pixels[i] >= 210 && (155...215).contains(pixels[i + 1]) && pixels[i + 2] < 85 {
+                    total += 1
+                }
+            }
+            return total
+        }
+        if (gold >= 12) != visible {
+            add(XCTAttachment(screenshot: capture))
+            XCTFail(visible ? "The current match is outside the rendered article" : "The match should be offscreen",
+                    file: file, line: line)
+        }
+    }
+
     func testSearchSaveReopenAndClear() {
         let app = launch()
         snapshot("dictionary")
         search("kitob", in: app)
         tap("word.kitob", in: app)
         XCTAssertTrue(item("reader.content", in: app).waitForExistence(timeout: 6))
+        let bookmark = app.buttons["reader.favorite"].firstMatch
+        XCTAssertTrue(bookmark.waitForExistence(timeout: 5))
+        if app.buttons["reader.back"].label == "Orqaga" {
+            for control in [app.buttons["browse.settings"], app.tables["browse.results"]] where control.exists {
+                XCTAssertFalse(control.isHittable)
+            }
+        }
+        XCTAssertGreaterThanOrEqual(bookmark.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(bookmark.frame.height, 44)
+        // A status area on the side leaves this corner close to the system edge.
+        bookmark.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.1)).tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == 'reader.favorite' AND value == 'Saqlangan'"))
+            .firstMatch.waitForExistence(timeout: 5))
+        bookmark.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.9)).tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == 'reader.favorite' AND value == 'Saqlanmagan'"))
+            .firstMatch.waitForExistence(timeout: 5))
         tap("reader.favorite", in: app)
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == 'reader.favorite' AND value == 'Saqlangan'"))
             .firstMatch.waitForExistence(timeout: 5))
@@ -55,6 +122,7 @@ final class DictionaryUITests: XCTestCase {
         app.launch()
         tap("tab.favorites", in: app)
         XCTAssertTrue(item("word.kitob", in: app).waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["browse.clearList"].firstMatch.label, "Tozalash")
         tap("browse.clearList", in: app)
         tap("Bekor qilish", in: app.alerts.firstMatch)
         XCTAssertTrue(item("word.kitob", in: app).exists)
@@ -66,6 +134,49 @@ final class DictionaryUITests: XCTestCase {
         tap("browse.clearList", in: app)
         tap("clear.confirm", in: app.alerts.firstMatch)
         XCTAssertTrue(item("message.title", in: app).waitForExistence(timeout: 5))
+    }
+
+    func testOpeningAResultDismissesSearchEvenWhenReselectingTheSameArticle() {
+        let app = launch()
+        let field = app.textFields["browse.query"]
+        let hideKeyboard = app.buttons["browse.dismissKeyboard"]
+        let tab = app.buttons["tab.history"]
+        search("kitob", in: app)
+        tap("word.kitob", in: app)
+        let back = app.buttons["reader.back"]
+        XCTAssertTrue(back.waitForExistence(timeout: 6))
+        if back.label == "Orqaga" {
+            // A narrow window covers the list until the reader closes.
+            back.tap()
+            XCTAssertTrue(tab.waitForExistence(timeout: 5))
+            XCTAssertFalse(hideKeyboard.exists)
+            return
+        }
+
+        // The iPad sidebar can activate the already open article without
+        // changing the reader's identity. A bookmark must keep search focused.
+        field.tap()
+        XCTAssertTrue(hideKeyboard.waitForExistence(timeout: 5))
+        tap("bookmark.kitob", in: app)
+        let saved = NSPredicate(format: "identifier == 'reader.favorite' AND value == 'Saqlangan'")
+        XCTAssertTrue(app.buttons.matching(saved).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(hideKeyboard.isHittable)
+        XCTAssertFalse(tab.exists)
+        tap("word.kitob", in: app)
+        XCTAssertTrue(tab.waitForExistence(timeout: 5))
+        XCTAssertFalse(hideKeyboard.exists)
+        XCTAssertEqual(field.value as? String, "kitob")
+
+        tap("browse.clear", in: app)
+        search("ktiob", in: app)
+        let suggested = NSPredicate(format: "identifier == 'browse.count' AND label == 'O‘xshash so‘zlar'")
+        XCTAssertTrue(app.staticTexts.matching(suggested).firstMatch.waitForExistence(timeout: 8))
+        XCTAssertTrue(hideKeyboard.isHittable)
+        tap("word.kitob", in: app)
+        XCTAssertTrue(tab.waitForExistence(timeout: 5))
+        XCTAssertFalse(hideKeyboard.exists)
+        XCTAssertEqual(field.value as? String, "ktiob")
+        XCTAssertTrue(app.buttons.matching(saved).firstMatch.exists)
     }
 
     func testSpellingFindAndReaderTools() {
@@ -119,7 +230,17 @@ final class DictionaryUITests: XCTestCase {
     func testAlphabetJumpRandomAndNoResults() {
         let app = launch()
         tap("browse.alphabet", in: app)
+        let grid = app.scrollViews["alphabet.grid"].firstMatch
+        XCTAssertTrue(grid.waitForExistence(timeout: 6))
         snapshot("alphabet")
+        // Large Dynamic Type moves the final letters below the fold.
+        let ch = app.buttons["letter.Ch"].firstMatch
+        for _ in 0..<10 {
+            if ch.exists && ch.isHittable { break }
+            grid.swipeUp()
+        }
+        XCTAssertTrue(ch.isHittable)
+        snapshot("alphabet-end")
         tap("letter.Ch", in: app)
         let prefix = NSPredicate(format: "identifier BEGINSWITH[c] 'word.ch'")
         let target = app.tables["browse.results"].descendants(matching: .any).matching(prefix).firstMatch
@@ -136,12 +257,32 @@ final class DictionaryUITests: XCTestCase {
         XCTAssertTrue(app.tables["browse.results"].waitForExistence(timeout: 6))
     }
 
+    func testExactExpressionShowsItsPreviewAndOpensWithoutFind() {
+        let app = launch()
+        search("kozingga qara", in: app)
+        let row = app.buttons["word.ko‘z"].firstMatch
+        let preview = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value BEGINSWITH %@", "Ko‘zingga qara"), object: row)
+        XCTAssertEqual(XCTWaiter.wait(for: [preview], timeout: 8), .completed)
+        row.tap()
+        XCTAssertTrue(item("reader.content", in: app).waitForExistence(timeout: 6))
+        XCTAssertFalse(app.textFields["find.input"].exists)
+        snapshot("expression-passage")
+        tap("reader.back", in: app)
+        XCTAssertEqual(app.textFields["browse.query"].value as? String, "kozingga qara")
+        tap("tab.history", in: app)
+        XCTAssertTrue(row.waitForExistence(timeout: 6))
+        XCTAssertEqual(app.buttons.matching(identifier: "word.ko‘z").count, 1)
+        XCTAssertFalse((row.value as? String ?? "").hasPrefix("Ko‘zingga qara"))
+    }
+
     func testJumpToPrintedMeaning() {
         let app = launch()
         search("bosh", in: app)
         tap("word.bosh", in: app)
         tap("reader.senses", in: app)
-        XCTAssertTrue(item("sense.3", in: app).waitForExistence(timeout: 6))
+        XCTAssertTrue(item("sense.1", in: app).waitForExistence(timeout: 6))
+        app.revealBelow(app.buttons["sense.3"].firstMatch)
         snapshot("meanings")
         tap("sense.3", in: app)
         XCTAssertTrue(item("reader.content", in: app).waitForExistence(timeout: 6))
@@ -150,6 +291,55 @@ final class DictionaryUITests: XCTestCase {
         tap("sense.1", in: app)
         XCTAssertTrue(item("reader.content", in: app).waitForExistence(timeout: 6))
         snapshot("first-meaning")
+    }
+
+    func testWrappingFindRendersBothEndsOfALongDefinition() {
+        let app = launch()
+        search("bosh", in: app)
+        tap("word.bosh", in: app)
+        // This long definition has thousands of matches. Wrap both ways
+        // across its full length, including the previously offscreen hit.
+        tap("reader.find", in: app)
+        let input = app.textFields["find.input"]
+        XCTAssertTrue(input.waitForExistence(timeout: 5))
+        input.tap()
+        input.typeText("a")
+        let count = app.staticTexts["find.count"]
+        XCTAssertTrue(count.waitForExistence(timeout: 5))
+        let parts = count.label.split(separator: "/")
+        guard parts.count == 2, parts[0] == "1", let total = parts.last, total != "1" else {
+            return XCTFail("Expected multiple matches in bosh")
+        }
+        tap("find.previous", in: app)
+        XCTAssertEqual(count.label, "\(total)/\(total)")
+        assertMatch(in: app)
+        snapshot("last-match")
+        tap("find.next", in: app)
+        XCTAssertEqual(count.label, "1/\(total)")
+        assertMatch(in: app)
+        snapshot("first-match")
+    }
+
+    func testFindReturnsToASingleMatchAfterManualScrolling() {
+        let app = launch()
+        search("olmoq", in: app)
+        tap("word.olmoq", in: app)
+        tap("reader.find", in: app)
+        let field = app.textFields["find.input"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("kapalak\n")
+        let count = app.staticTexts["find.count"]
+        XCTAssertTrue(count.waitForExistence(timeout: 5))
+        XCTAssertEqual(count.label, "1/1")
+        assertMatch(in: app)
+        for direction in ["find.next", "find.previous"] {
+            item("reader.content", in: app).swipeUp()
+            assertMatch(in: app, visible: false)
+            tap(direction, in: app)
+            XCTAssertEqual(count.label, "1/1")
+            assertMatch(in: app)
+        }
     }
 
     func testCyrillicSearchAndBookmarksFromList() {

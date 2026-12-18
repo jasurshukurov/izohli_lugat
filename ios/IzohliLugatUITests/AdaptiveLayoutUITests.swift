@@ -23,19 +23,23 @@ final class AdaptiveLayoutUITests: XCTestCase {
         let app = launch()
         app.buttons["browse.settings"].tap()
         let privacy = app.descendants(matching: .any)["settings.privacy"].firstMatch
-        XCTAssertTrue(privacy.waitForExistence(timeout: 5))
-        if !privacy.isHittable { app.swipeUp() }
+        XCTAssertTrue(app.buttons["settings.close"].waitForExistence(timeout: 5))
+        app.revealBelow(privacy)
         privacy.tap()
         let title = app.navigationBars["Maxfiylik siyosati"]
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["privacy.offline"].label.contains("internetsiz"))
-        XCTAssertTrue(app.staticTexts["privacy.local"].label.contains("200"))
         snapshot("privacy")
-        let sharing = app.staticTexts["privacy.sharing"]
-        if !sharing.exists || !sharing.isHittable { app.swipeUp() }
-        XCTAssertTrue(app.staticTexts["privacy.backup"].label.contains("zaxira"))
-        XCTAssertTrue(sharing.label.contains("ulashish"))
-        title.buttons.firstMatch.tap()
+        for (identifier, word) in [("local", "200"), ("backup", "zaxira"), ("sharing", "ulashish")] {
+            let text = app.staticTexts["privacy.\(identifier)"]
+            app.revealBelow(text)
+            XCTAssertTrue(text.label.contains(word))
+        }
+        // iPhone Duo puts the system back button in a separate side bar.
+        let inlineBack = title.buttons.firstMatch
+        let back = inlineBack.exists ? inlineBack : app.buttons["BackButton"].firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        back.tap()
         XCTAssertTrue(privacy.waitForExistence(timeout: 5))
     }
 
@@ -94,6 +98,7 @@ final class AdaptiveLayoutUITests: XCTestCase {
         XCTAssertEqual(field.value as? String, "kitob")
         field.tap()
         XCTAssertTrue(app.buttons["browse.dismissKeyboard"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["word.kitob"].firstMatch.isHittable)
         snapshot("landscape-search")
         app.buttons["browse.dismissKeyboard"].tap()
         XCTAssertTrue(app.buttons["tab.history"].isHittable)
@@ -102,7 +107,8 @@ final class AdaptiveLayoutUITests: XCTestCase {
     private func useCompactList(in app: XCUIApplication) {
         app.buttons["browse.settings"].tap()
         let toggle = app.switches["settings.previews"].firstMatch
-        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["settings.close"].waitForExistence(timeout: 5))
+        app.revealBelow(toggle, showBottom: true)
         XCTAssertEqual(toggle.value as? String, "1")
         // SwiftUI can expose both the entire form row and its switch.
         let track = toggle.switches.firstMatch
@@ -110,7 +116,12 @@ final class AdaptiveLayoutUITests: XCTestCase {
         let inactive = NSPredicate(format: "value == '0'")
         let changed = XCTNSPredicateExpectation(predicate: inactive, object: toggle)
         XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 4), .completed)
-        app.buttons["settings.close"].tap()
+        snapshot("previews-off")
+        // The system can collapse the navigation bar while scrolling down.
+        let close = app.buttons["settings.close"]
+        if !close.exists || !close.isHittable { app.swipeDown() }
+        XCTAssertTrue(close.waitForExistence(timeout: 4))
+        close.tap()
         XCTAssertTrue(app.buttons["word.a"].waitForExistence(timeout: 5))
     }
 
@@ -125,9 +136,9 @@ final class AdaptiveLayoutUITests: XCTestCase {
         XCTAssertTrue(options.firstMatch.waitForExistence(timeout: 8))
         XCTAssertFalse(app.buttons["reader.back"].exists)
         XCTAssertEqual(app.staticTexts["browse.count"].label, "O‘xshash so‘zlar")
-        XCTAssertEqual(options.count, 3)
+        XCTAssertEqual(options.count, 4)
         let definitions = options.allElementsBoundByIndex.compactMap { $0.value as? String }
-        XCTAssertEqual(Set(definitions).count, 3)
+        XCTAssertEqual(Set(definitions).count, 4)
         let chosen = try XCTUnwrap(definitions.dropFirst().first)
         XCTAssertGreaterThan(options.firstMatch.frame.height, shortHeight)
         snapshot("root-suggestions")

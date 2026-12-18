@@ -34,6 +34,13 @@ final class DictionaryStoreTests: XCTestCase {
         XCTAssertThrowsError(try db.execute("DELETE FROM book.izohli WHERE 0"))
     }
 
+    func testInvisibleFormattingDoesNotBreakTransliteration() {
+        XCTAssertEqual(SearchKey.normalize("баталь\u{200B}он"), "batalyon")
+        XCTAssertEqual(SearchKey.normalize("объ\u{200B}ект"), "obyekt")
+        XCTAssertEqual(SearchKey.normalize("конституц\u{200B}ия"), "konstitutsiya")
+        XCTAssertEqual(SearchKey.normalize("  GʿO‵ZA—OʼZBEK"), "g'o'za-o'zbek")
+    }
+
     func testMixedScriptsApostrophesAndLiteralSearch() async throws {
         let db = store
         for (expected, inputs) in [
@@ -77,7 +84,9 @@ final class DictionaryStoreTests: XCTestCase {
             ("o‘g‘lim", "o‘g‘il"), ("uylarda", "uy"), ("lug‘atimdagi", "lug‘at"),
             ("o‘qiyapman", "o‘qimoq"), ("ishlayapman", "ishlamoq"), ("o‘qidim", "o‘qimoq"),
             ("chiqqan", "chiqmoq"), ("chiqqanlar", "chiqmoq"), ("эккан", "ekmoq"),
-            ("haqiqatdan", "haqiqat")
+            ("haqiqatdan", "haqiqat"), ("darsini", "dars"), ("onangiz", "ona"),
+            ("onangdan", "ona"), ("qalamni", "qalam"), ("ismga", "ism"),
+            ("o‘qiyotgan", "o‘qimoq"), ("ishlayotgan", "ishlamoq"), ("ketayotgan", "ketmoq")
         ] {
             let result = try await db.page(in: .dictionary, query: input)
             XCTAssertEqual(result.total, 0, input)
@@ -178,6 +187,81 @@ final class DictionaryStoreTests: XCTestCase {
         }
     }
 
+    func testRestoredArticlesAndPhrasesLeadToTheIntendedDefinition() async throws {
+        let db = store
+        let expected: [(String, Int64)] = [
+            ("qor", 50028), ("қорақўтир", 21021), ("yop", 40512),
+            ("кўпайтма", 40555), ("yoshlay", 40557), ("билмасам", 3315),
+            ("кўзингга қара", 12898), ("qovog‘idan qor yog‘adi", 50036),
+            ("қилдан қийиқ ахтармоқ", 50679), ("ддт", 5641)
+        ]
+        for (query, id) in expected {
+            let result = try await db.page(in: .dictionary, query: query)
+            XCTAssertEqual(result.entries.first?.id, id, query)
+        }
+        let entries = try await db.page(in: .dictionary, query: "дўқ", limit: 2).entries
+        XCTAssertEqual(entries.map(\.id), [6551, 40558])
+        XCTAssertTrue(entries.allSatisfy(\.hasHomonyms))
+        try await db.setFavorite(true, for: 40558)
+        let saved = try await db.page(in: .favorites, query: "do‘q")
+        XCTAssertEqual(saved.entries.map(\.id), [40558])
+        let second = try await db.entry(id: 40558)
+        let first = try await db.entry(id: 6551)
+        XCTAssertTrue(try XCTUnwrap(second).definition.contains("ovoz"))
+        XCTAssertFalse(try XCTUnwrap(first).definition.contains("Do‘q etgan ovoz"))
+    }
+
+    func testExactPhrasesUseTheIndexedPassageWithoutCreatingVisits() async throws {
+        let db = store
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "dictionary", withExtension: "sqlite"))
+        let book = try SQLite(library: library, book: url)
+        let anchors = try book.query("""
+            SELECT p.folded, p.entry_id, p.preview, substr(i.latin_def, p.preview, 141)
+            FROM book.phrase p JOIN book.izohli i ON i.id = p.entry_id
+            """) { ($0.text(0), $0.int(1), Int($0.int(2)), $0.text(3)) }
+        XCTAssertFalse(anchors.isEmpty)
+        for (query, id, position, text) in anchors {
+            let page = try await db.page(in: .dictionary, query: query)
+            let row = try XCTUnwrap(page.entries.first { $0.id == id }, query)
+            XCTAssertTrue(row.definition.isEmpty)
+            XCTAssertEqual(row.phraseStart, position, query)
+            XCTAssertEqual(row.snippet, WordEntry.snippet(text), query)
+            let loaded = try await db.entry(id: id, query: query)
+            let article = try XCTUnwrap(loaded)
+            XCTAssertEqual(article.snippet, row.snippet, query)
+            XCTAssertEqual(article.phraseStart, position, query)
+            let offset = try XCTUnwrap(DefinitionText(article.definition).phraseLocation(startingAt: position))
+            XCTAssertTrue((article.definition as NSString).substring(from: offset).hasPrefix(text), query)
+        }
+        let examples: [(String, Int64, String)] = [
+            ("«КЎЗИНГГА ҚАРА!»", 12898, "Ko‘zingga qara"),
+            ("жон сақламоқ", 11300, "Jon saqlamoq"),
+            ("sigir yili", 23993, "Sigir yili"),
+            ("sir boy bermoq", 2702, "Sir boy bermoq")
+        ]
+        for (query, id, start) in examples {
+            let page = try await db.page(in: .dictionary, query: query)
+            XCTAssertEqual(page.submission, .open(id), query)
+            XCTAssertTrue(try XCTUnwrap(page.entries.first).snippet.hasPrefix(start), query)
+        }
+        // A shorter prefix, a different entry, and a multiword headword without
+        // a phrase index use the dictionary's usual first preview.
+        for (query, id) in [("kozingga qar", 12898), ("bir necha", 3440)] {
+            let page = try await db.page(in: .dictionary, query: query)
+            let ordinary = try await db.entry(id: Int64(id))
+            XCTAssertEqual(page.entries.first?.id, Int64(id))
+            XCTAssertEqual(page.entries.first?.snippet, ordinary?.snippet)
+            XCTAssertNil(page.entries.first?.phraseStart)
+        }
+        let unrelated = try await db.entry(id: 11300, query: "sir boy bermoq")
+        XCTAssertNil(unrelated?.phraseStart)
+        let wildcard = try await db.page(in: .dictionary, query: "kozingga *qara")
+        XCTAssertEqual(wildcard.total, 0)
+        XCTAssertTrue(wildcard.suggestions.isEmpty)
+        let history = try await db.page(in: .history)
+        XCTAssertEqual(history.total, 0)
+    }
+
     func testRecentWordsAndSavedEntriesPersistSeparately() async throws {
         let db = store
         let entries = try await db.page(in: .dictionary, limit: 203).entries
@@ -218,6 +302,214 @@ final class DictionaryStoreTests: XCTestCase {
         XCTAssertFalse(try XCTUnwrap(random).definition.isEmpty)
     }
 
+    func testDamagedLibrarySchemaDoesNotBreakSearchOrAllowTemporaryWrites() async throws {
+        let book = try XCTUnwrap(Bundle.main.url(forResource: "dictionary", withExtension: "sqlite"))
+        do {
+            let db = try SQLite(library: library, book: book)
+            try db.execute("DROP TABLE favorites")
+            // The right columns without a unique key allow duplicate bookmarks.
+            try db.execute("CREATE TABLE favorites(seq INTEGER PRIMARY KEY, entry_id INTEGER NOT NULL)")
+        }
+        let original = try Data(contentsOf: library)
+        let db = store
+        let page = try await db.page(in: .dictionary, query: "kitob")
+        XCTAssertTrue(page.libraryUnavailable)
+        let entry = try XCTUnwrap(page.entries.first)
+        XCTAssertEqual(entry.word, "kitob")
+        do {
+            try await db.recordVisit(entry.id)
+            XCTFail("A temporary visit would be lost")
+        } catch SQLite.Failure.libraryUnavailable {}
+        do {
+            try await db.clear(.history)
+            XCTFail("An unavailable library cannot be cleared")
+        } catch SQLite.Failure.libraryUnavailable {}
+        XCTAssertEqual(try Data(contentsOf: library), original)
+    }
+
+    func testUnexpectedRequiredColumnLeavesRestoredLibraryIntact() async throws {
+        let book = try XCTUnwrap(Bundle.main.url(forResource: "dictionary", withExtension: "sqlite"))
+        do {
+            let db = try SQLite(library: library, book: book)
+            try db.execute("DROP TABLE favorites")
+            try db.execute("""
+                CREATE TABLE favorites(seq INTEGER PRIMARY KEY, entry_id INTEGER UNIQUE NOT NULL,
+                                       restore_tag TEXT NOT NULL)
+                """)
+            try db.execute("INSERT INTO favorites(entry_id, restore_tag) SELECT entry_id, 'original' FROM book.browse LIMIT 1")
+        }
+        let original = try Data(contentsOf: library)
+        let db = store
+        let page = try await db.page(in: .dictionary, query: "kitob")
+        XCTAssertTrue(page.libraryUnavailable)
+        let entry = try XCTUnwrap(page.entries.first)
+        do {
+            try await db.setFavorite(true, for: entry.id)
+            XCTFail("An incompatible library accepted a bookmark")
+        } catch SQLite.Failure.libraryUnavailable {}
+        do {
+            try await db.retryLibrary()
+            XCTFail("Retry accepted the same incompatible schema")
+        } catch SQLite.Failure.libraryUnavailable {}
+        XCTAssertEqual(try Data(contentsOf: library), original)
+    }
+
+    func testRequiredRestoreColumnDistinguishesSQLNullFromLiteralDefaults() async throws {
+        let book = try XCTUnwrap(Bundle.main.url(forResource: "dictionary", withExtension: "sqlite"))
+        let defaults: [(String, String?)] = [
+            ("NULL", nil), ("(( \tNuLl ))", nil), ("'NULL'", "NULL"), ("0", "0")
+        ]
+        for (index, item) in defaults.enumerated() {
+            let (sql, expected) = item
+            let file = folder.appendingPathComponent("default-\(index).sqlite")
+            do {
+                let db = try SQLite(library: file, book: book)
+                try db.execute("DROP TABLE favorites")
+                try db.execute("""
+                    CREATE TABLE favorites(seq INTEGER PRIMARY KEY, entry_id INTEGER UNIQUE NOT NULL,
+                                           restore_tag TEXT NOT NULL DEFAULT \(sql))
+                    """)
+                try db.execute("""
+                    INSERT INTO favorites(entry_id, restore_tag)
+                    SELECT entry_id, 'original' FROM book.browse WHERE position = 0
+                    """)
+            }
+            let original = try Data(contentsOf: file)
+            let db = DictionaryStore(libraryURL: file)
+            let page = try await db.page(in: .dictionary, limit: 2)
+            let second = try XCTUnwrap(page.entries.dropFirst().first).id
+            XCTAssertEqual(page.libraryUnavailable, expected == nil, sql)
+            if let expected {
+                try await db.setFavorite(true, for: second)
+                let check = try SQLite(library: file, book: book)
+                let tags = try check.query("SELECT restore_tag FROM favorites ORDER BY seq") { $0.text(0) }
+                XCTAssertEqual(tags, ["original", expected], sql)
+            } else {
+                do {
+                    try await db.setFavorite(true, for: second)
+                    XCTFail("A required SQL NULL default cannot accept a bookmark")
+                } catch SQLite.Failure.libraryUnavailable {}
+                do {
+                    try await db.clear(.favorites)
+                    XCTFail("Clearing a read-only library should be blocked")
+                } catch SQLite.Failure.libraryUnavailable {}
+                XCTAssertEqual(try Data(contentsOf: file), original, sql)
+            }
+        }
+    }
+
+    func testBookmarkWritesVerifyTheResultAndRollBackSilentFailures() async throws {
+        let book = try XCTUnwrap(Bundle.main.url(forResource: "dictionary", withExtension: "sqlite"))
+        let db = store
+        let entries = try await db.page(in: .dictionary, limit: 2).entries
+        let first = try XCTUnwrap(entries.first).id
+        let second = try XCTUnwrap(entries.dropFirst().first).id
+        let observer = try SQLite(library: library, book: book)
+        try await db.setFavorite(true, for: first)
+        try await db.setFavorite(true, for: -1)
+        XCTAssertEqual(try observer.scalar("SELECT count(*) FROM favorites"), 1)
+
+        // Even a successful INSERT can be undone by a trigger. Preserve existing
+        // bookmarks and reject a change which didn't survive the statement.
+        try observer.execute("CREATE TRIGGER undo_save AFTER INSERT ON favorites BEGIN DELETE FROM favorites; END")
+        try await db.setFavorite(true, for: first)
+        do {
+            try await db.setFavorite(true, for: second)
+            XCTFail("A missing bookmark was reported as saved")
+        } catch SQLite.Failure.listWriteFailed {}
+        XCTAssertEqual(try observer.query("SELECT entry_id FROM favorites") { $0.int(0) }, [first])
+        try observer.execute("DROP TRIGGER undo_save")
+        try observer.execute("CREATE TRIGGER skip_delete BEFORE DELETE ON favorites BEGIN SELECT RAISE(IGNORE); END")
+        do {
+            try await db.setFavorite(false, for: first)
+            XCTFail("A retained bookmark was reported as removed")
+        } catch SQLite.Failure.listWriteFailed {}
+        let reopened = try await store.page(in: .favorites)
+        XCTAssertEqual(reopened.entries.map(\.id), [first])
+    }
+
+    func testRestoredConflictPolicyCannotReplaceAnotherWord() async throws {
+        let book = try XCTUnwrap(Bundle.main.url(forResource: "dictionary", withExtension: "sqlite"))
+        let observer = try SQLite(library: library, book: book)
+        try observer.execute("DROP TABLE favorites")
+        try observer.execute("""
+            CREATE TABLE favorites(seq INTEGER PRIMARY KEY, entry_id INTEGER UNIQUE NOT NULL,
+                                   session INTEGER DEFAULT 0 UNIQUE ON CONFLICT REPLACE)
+            """)
+        try observer.execute("CREATE UNIQUE INDEX one_session ON history((entry_id > 0))")
+        let db = store
+        let entries = try await db.page(in: .dictionary, limit: 2).entries
+        let first = try XCTUnwrap(entries.first).id
+        let next = try XCTUnwrap(entries.dropFirst().first).id
+        try await db.setFavorite(true, for: first)
+        try await db.recordVisit(first)
+        do {
+            try await db.setFavorite(true, for: next)
+            XCTFail("A bookmark silently replaced a different word")
+        } catch SQLite.Failure.sqlite {}
+        do {
+            try await db.recordVisit(next)
+            XCTFail("A new visit silently erased an unrelated one")
+        } catch SQLite.Failure.sqlite {}
+        for table in ["favorites", "history"] {
+            XCTAssertEqual(try observer.query("SELECT entry_id FROM \(table)") { $0.int(0) }, [first])
+        }
+    }
+
+    func testRestoredListsRequireAutomaticallyAssignedSequenceNumbers() async throws {
+        let book = try XCTUnwrap(Bundle.main.url(forResource: "dictionary", withExtension: "sqlite"))
+        for (table, ordering, suffix) in [("history", " DESC", ""), ("favorites", "", " WITHOUT ROWID")] {
+            let file = folder.appendingPathComponent(table + ".sqlite")
+            do {
+                let db = try SQLite(library: file, book: book)
+                try db.execute("DROP TABLE \(table)")
+                try db.execute("CREATE TABLE \(table)(seq INTEGER PRIMARY KEY\(ordering), entry_id INTEGER UNIQUE NOT NULL)\(suffix)")
+                try db.execute("INSERT INTO \(table)(seq,entry_id) SELECT 1,entry_id FROM book.browse LIMIT 1")
+            }
+            let original = try Data(contentsOf: file)
+            let db = DictionaryStore(libraryURL: file)
+            let page = try await db.page(in: .dictionary, query: "kitob")
+            XCTAssertTrue(page.libraryUnavailable, table)
+            XCTAssertEqual(page.entries.first?.word, "kitob")
+            XCTAssertEqual(try Data(contentsOf: file), original)
+        }
+    }
+
+    func testIgnoredVisitsAndTrimsCannotDamageEitherList() async throws {
+        let book = try XCTUnwrap(Bundle.main.url(forResource: "dictionary", withExtension: "sqlite"))
+        let db = store
+        let observer = try SQLite(library: library, book: book)
+        let ids = try await db.page(in: .dictionary, limit: 201).entries.map(\.id)
+        let first = try XCTUnwrap(ids.first)
+        let last = try XCTUnwrap(ids.last)
+        try await db.setFavorite(true, for: first)
+        try observer.execute("INSERT INTO history(entry_id) SELECT entry_id FROM book.browse ORDER BY position LIMIT 200")
+        for (event, id) in [("INSERT", first), ("DELETE", last)] {
+            try observer.execute("""
+                CREATE TRIGGER skip BEFORE \(event) ON history BEGIN
+                    DELETE FROM favorites;
+                    SELECT RAISE(IGNORE);
+                END
+                """)
+            do {
+                try await db.recordVisit(id)
+                XCTFail("An ignored \(event) was reported as a visit")
+            } catch SQLite.Failure.listWriteFailed {}
+            try observer.execute("DROP TRIGGER skip")
+            let history = try await db.page(in: .history, limit: 201)
+            XCTAssertEqual(history.entries.map(\.id), Array(ids.dropLast().reversed()))
+            XCTAssertEqual(try observer.scalar("SELECT entry_id FROM favorites"), first)
+        }
+        // An unknown ID cannot prune a restored list.
+        try observer.execute("INSERT INTO history(entry_id) VALUES (?)", [.integer(last)])
+        try await db.recordVisit(-1)
+        XCTAssertEqual(try observer.scalar("SELECT count(*) FROM history"), 201)
+        try await db.recordVisit(first)
+        let history = try await db.page(in: .history)
+        XCTAssertEqual(history.total, 200)
+        XCTAssertEqual(history.entries.first?.id, first)
+    }
+
     func testBadRequestsLeaveTheBookIntact() async throws {
         let db = store
         for (offset, limit) in [(-1, 1), (0, 0), (0, 513)] {
@@ -236,5 +528,122 @@ final class DictionaryStoreTests: XCTestCase {
             _ = try await DictionaryStore(dictionaryURL: nil, libraryURL: library).page(in: .dictionary)
             XCTFail("Missing book was silently accepted")
         } catch SQLite.Failure.missingBook {}
+    }
+
+    func testPastedWordsKeepTheirSpellingAndSubmission() async throws {
+        let db = store
+        for (input, id) in [
+            ("«китоб»", 12368), ("kitob,", 12368), ("кито\u{0301}б", 12368),
+            ("kitob\u{FE0F}", 12368), (" “(Ki\u{0301}tob!)” ", 12368),
+            ("‘ер’", 29937), ("(Е\u{0301}р)", 29937), ("'o‘qish'", 16854),
+            ("«yog‘»", 30173), ("«yog»", 30582), ("‘qat’’", 19965), ("«avto-»", 138),
+            ("‘lugat’", 13755), ("«АКС(2)»", 537), ("БОРЖОМ[И]", 2850),
+            ("БЕГИМ:", 2231), ("КИТОБ:", 12368)
+        ] {
+            let page = try await db.page(in: .dictionary, query: input)
+            XCTAssertEqual(page.entries.first?.id, Int64(id), input)
+            XCTAssertEqual(page.submission, .open(Int64(id)), input)
+        }
+        XCTAssertEqual(SearchKey.lookup("(-oq)"), "-oq")
+        XCTAssertEqual(SearchKey.lookup("У\u{200B}\u{0306}збек!"), "o'zbek")
+        XCTAssertEqual(SearchKey.normalize("КИТОБ."), "kitob.")
+        let explicitMark = try await db.page(in: .dictionary, query: "'lu’gat'")
+        XCTAssertEqual(explicitMark.submission, .keepResults)
+        for literal in ["?!", "ь", "ki.tob", "kitob%", "ki_ob"] {
+            let page = try await db.page(in: .dictionary, query: literal)
+            XCTAssertEqual(page.total, 0, literal)
+            XCTAssertTrue(page.suggestions.isEmpty, literal)
+        }
+    }
+
+    func testInflectedAliasesAreSuggestionsAndDoNotOverrideExactRoots() async throws {
+        let db = store
+        for (input, id) in [
+            ("sog‘liqni", 24171), ("соғлиқни", 24171), ("«соғлиғим»", 24171),
+            ("sogliqni", 24171), ("sog‘liqlar", 24171), ("сентябрьда", 23802),
+            ("o‘g‘irlikni", 16878), ("in’yeksiyani", 10360)
+        ] {
+            let page = try await db.page(in: .dictionary, query: input)
+            XCTAssertEqual(page.total, 0, input)
+            XCTAssertEqual(page.suggestions.map(\.id), [Int64(id)], input)
+            XCTAssertEqual(page.submission, .keepResults, input)
+        }
+        let canonical = try await db.page(in: .dictionary, query: "borayotgan")
+        XCTAssertEqual(canonical.suggestions.map(\.word), ["bormoq"])
+        let history = try await db.page(in: .history)
+        XCTAssertEqual(history.total, 0)
+    }
+
+    func testPresentVerbsPrecedeAccidentalInfixAndFoldedMatches() async throws {
+        let db = store
+        let cases: [([String], [Int64])] = [
+            (["aytaman", "айтаман"], [484, 19598]),
+            (["aytasan", "айтасан"], [484, 19606]),
+            (["bo'lasiz", "bo‘lasiz", "бўласиз"], [36335, 3721, 2764, 2765]),
+            (["olasiz", "оласиз"], [17345, 2764, 2765]),
+            (["o'lasiz", "o‘lasiz", "ўласиз"], [50269, 16582, 2764, 2765]),
+            (["o'tadi", "o‘tadi", "ўтади"], [16797, 40334, 15672])
+        ]
+        for (queries, ids) in cases {
+            for query in queries {
+                let all = try await db.page(in: .dictionary, query: query)
+                XCTAssertEqual(all.total, ids.count, query)
+                XCTAssertEqual(all.entries.map(\.id), ids, query)
+                XCTAssertTrue(all.suggestions.isEmpty, query)
+                XCTAssertEqual(all.submission, .keepResults, query)
+                for (offset, id) in ids.enumerated() {
+                    let page = try await db.page(in: .dictionary, query: query, offset: offset, limit: 1)
+                    XCTAssertEqual(page.total, ids.count, query)
+                    XCTAssertEqual(page.entries.map(\.id), [id], query)
+                    XCTAssertEqual(page.submission, .keepResults, query)
+                }
+                let end = try await db.page(in: .dictionary, query: query, offset: ids.count, limit: 1)
+                XCTAssertTrue(end.entries.isEmpty, query)
+                XCTAssertEqual(end.total, ids.count, query)
+            }
+        }
+        for (query, id) in [
+            ("qaytaman", 19598), ("қайтаман", 19598), ("qaytasan", 19606), ("қайтасан", 19606), ("bolasiz", 2764)
+        ] {
+            let exact = try await db.page(in: .dictionary, query: query)
+            XCTAssertEqual(exact.entries.first?.id, Int64(id), query)
+            XCTAssertEqual(exact.submission, .open(Int64(id)), query)
+        }
+        let history = try await db.page(in: .history)
+        XCTAssertEqual(history.total, 0)
+        for id: Int64 in [484, 19598] {
+            try await db.setFavorite(true, for: id)
+            try await db.recordVisit(id)
+        }
+        for section in [LibrarySection.favorites, .history] {
+            let page = try await db.page(in: section, query: "aytaman")
+            XCTAssertEqual(page.entries.map(\.id), [19598])
+            XCTAssertEqual(page.total, 1)
+        }
+    }
+
+    func testPresentVerbsAndPossessivesKeepTheirMeanings() async throws {
+        let db = store
+        for (input, root) in [
+            ("o‘qiyman", "o‘qimoq"), ("ЎҚИЙМАН", "o‘qimoq"), ("oqiyman", "o‘qimoq"),
+            ("учрайди", "uchramoq"), ("ишлайман", "ishlamoq"), ("yozaman", "yozmoq"),
+            ("ёзаман", "yozmoq"), ("boramiz", "bormoq"), ("боради", "bormoq"),
+            ("olaman", "olmoq"), ("ўламан", "o‘lmoq"), ("qaradi", "qaramoq"),
+            ("otamiz", "ota"), ("onamiz", "ona"), ("bolamiz", "bola")
+        ] {
+            let page = try await db.page(in: .dictionary, query: input)
+            let direct = try await db.page(in: .dictionary, query: root)
+            let meanings = direct.entries.filter { $0.word == root }.map(\.id)
+            XCTAssertFalse(meanings.isEmpty, input)
+            XCTAssertEqual(page.total, 0, input)
+            XCTAssertEqual(page.suggestions.map(\.id), meanings, input)
+            XCTAssertEqual(page.submission, .keepResults, input)
+        }
+        // There is a dialect headword spelled exactly like this conjugation.
+        let exact = try await db.page(in: .dictionary, query: "қайтаман")
+        XCTAssertEqual(exact.entries.first?.word, "qaytaman")
+        XCTAssertTrue(exact.suggestions.isEmpty)
+        let history = try await db.page(in: .history)
+        XCTAssertEqual(history.total, 0)
     }
 }
