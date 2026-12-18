@@ -24,6 +24,12 @@ O‘zbekcha so‘zlarning ma’nosini internetsiz qidiring. **Kitob**, **кит�
   <img src="screenshots/ipad-reader.png" width="26.5%" alt="iPad ekranida tanlangan so‘z va uning ma’nolari">
 </p>
 
+## Xatcho‘plar va tarix
+
+**Tarix** bo‘limida siz ko‘rgan so‘nggi 200 ta lug‘at maqolasi saqlanadi. Tarixni o‘chirish uchun shu bo‘limdagi **Tozalash** tugmasini bosing va tanlovingizni tasdiqlang. Xatcho‘plar **Saqlangan** bo‘limida qoladi. Ularni ham olib tashlash uchun o‘sha bo‘limni alohida tozalang.
+
+Ilova xatcho‘plar, tarix va sozlamalarni qurilmangizda saqlaydi. Bu ma’lumotlar ilova ishlab chiquvchisiga yuborilmaydi. Qurilmangiz sozlamalariga qarab, [Android](https://developer.android.com/identity/data/autobackup) yoki [iCloud](https://support.apple.com/en-us/108770) ularni zaxira nusxasiga qo‘shishi mumkin. Yangi qurilmaga o‘tganda eski qurilmadagi ilovani o‘chirishdan oldin xatcho‘plaringiz tiklanganini tekshiring.
+
 ## Lug‘at tarkibi
 
 Ushbu nashrda **32 577 ta lug‘at maqolasi** va **31 708 ta alohida yozilish shakli** bor. Ayrim so‘zlar bir xil yozilsa ham, alohida maqolalarda berilgan. Qidiruv 12 845 ta qo‘shimcha yozilish variantini ham taniydi.

@@ -1,22 +1,42 @@
 # Release checks
 
-This page records the checks for Android 4.0 (version code 6) and the first native iOS build. Run commands from the project root unless the instructions specify another directory.
+The app builds came from [source revision 991e030](https://github.com/jasurshukurov/izohli_lugat/commit/991e030119e771e563ebd65240142e67925b6856). We tested Android 4.0 (6) and iOS 1.0 (1). Run the commands from the project root.
 
 ## Android
 
-The final build passed 27 JVM tests and 104 instrumentation test runs across seven emulators. The instrumentation suite used the debug build. For each emulator, a separate launch check installed an optimized universal APK produced from the release bundle, opened the original launcher component and verified the 32,423-entry list. Test APKs used a local test signature.
+Version 4.0 of the Android app passed 32 JVM tests and 372 instrumentation checks across 17 emulators. The instrumentation suite used the debug build. On each emulator, a separate launch check installed an optimized universal APK generated from the release bundle, opened the original launcher component and verified the displayed count of **32,577 entries** and the word **abad**. All test APKs used a local test signature.
 
 | Emulator OS | API | Device checks | Release launch |
 | --- | --- | --- | --- |
-| Android 5.0 | 21 | 14 passed | Passed |
-| Android 6.0 | 23 | 15 passed | Passed |
-| Android 9 | 28 | 15 passed | Passed |
-| Android 10, tablet | 29 | 15 passed | Passed |
-| Android 14 | 34 | 15 passed | Passed |
-| Android 16 | 36 | 15 passed | Passed |
-| Android 17, 16 KB pages | 37 | 15 passed | Passed |
+| Android 5.0.2 | 21 | 21 passed | Passed |
+| Android 5.1.1 | 22 | 21 passed | Passed |
+| Android 6.0 | 23 | 22 passed | Passed |
+| Android 7.0 | 24 | 22 passed | Passed |
+| Android 7.1.1 | 25 | 22 passed | Passed |
+| Android 8.0.0 | 26 | 22 passed | Passed |
+| Android 8.1.0 | 27 | 22 passed | Passed |
+| Android 9 | 28 | 22 passed | Passed |
+| Android 10, tablet | 29 | 22 passed | Passed |
+| Android 11 | 30 | 22 passed | Passed |
+| Android 12 | 31 | 22 passed | Passed |
+| Android 12L, tablet | 32 | 22 passed | Passed |
+| Android 13 | 33 | 22 passed | Passed |
+| Android 14 | 34 | 22 passed | Passed |
+| Android 15 | 35 | 22 passed | Passed |
+| Android 16 | 36 | 22 passed | Passed |
+| Android 17, 16 KB pages | 37 | 22 passed | Passed |
 
-Android 5.0 predates the selected-text action. The corresponding test runs on API 23 and later. Both lint variants completed with zero errors. Six dependency notices concern newer AndroidX or Material releases. The remaining notices concern the retained round icon resource and the lack of a monochrome layer in the original adaptive icon.
+The selected-text action requires API 23. Android 5.0 and 5.1 ran the other 21 checks. On Android 12L and 14 we also opened the About and Privacy dialogs in the optimized app and confirmed that the policy was available offline.
+
+On Android 7.1.1, a test simulated another window clearing bookmarks through the shared repository. The initial run timed out waiting for both window focus and a visible empty list after a Back action. We could not tell whether the tap registered. In 12 offline repetitions with diagnostic logging, the Back tap registered every time and the empty list appeared with window focus. The original 22 tests then passed without changes to the app, assertions or timeouts.
+
+Both lint variants completed with zero errors and eight warnings each. Six notices concern newer AndroidX or Material releases. The remaining notices concern the retained round icon resource and the lack of a monochrome layer in the original adaptive icon. All 18 launcher source files match the earlier release in Git. The 10 launcher images included in the bundle match the original bytes.
+
+Bundletool generated installable APK sets for 17 device profiles across ARMv7, ARM64, x86 and x86_64. The checks compared the embedded dictionary for each profile. The Android 9 emulator also ran an install consisting of the base APK, the Russian language split and the xxhdpi density split. These profile checks verify package selection. Runtime coverage depends on the device and its operating system.
+
+The Android 9 split install ran offline through 1,800 Monkey input events with seed 42417. Android reported three dropped pointer events. The app had no crashes or application-not-responding events.
+
+On a 320 × 533 dp emulator with 160% text size, the preview app accepted **kitob** from the selected-text action and showed all six reader controls with accessibility labels. Its bookmark survived rotation, a resize to a 1280 × 800 dp two-pane layout, a return to the small screen and a cold start.
 
 Use a dedicated emulator for instrumentation. The test runner redirects database access and the repository fixtures use isolated temporary directories.
 
@@ -27,10 +47,11 @@ Use a dedicated emulator for instrumentation. The test runner redirects database
 
 ### Upgrade and recovery
 
-- Install an older debug build with the same test key, save a word, reopen it, then upgrade without clearing app data. The Android 5.0 check preserved the old bookmark for **abad**.
-- The repository tests seed the Cyrillic and Latin database layouts, including overlapping lists and new homonyms. A legacy bookmark for **agentlik** must open the branch-office definition. A name shared with a restored entry must retain the meaning that the earlier reader displayed.
-- Check deduplication and ordering across launches. Removing history must leave bookmarks intact. A corrupt dictionary cache must be replaceable without rebuilding the personal library.
-- The backup rules allow the two older databases to be restored for migration. The replaceable book lives outside the backup directory. The rules were reviewed against the Android SDK. A live cloud transfer between physical devices remains untested.
+- We seeded the **abad** bookmark and history entry in a 3.1 test installation on Android 5.0. After an in-place upgrade to the optimized 4.0 build and two launches, both still referred to the original entry.
+- Repository tests seed both Cyrillic and Latin database layouts, including overlapping lists and homonyms. An additional check ran the migration query against every spelling in both original databases with and without original IDs. All 73,828 dictionary lookups resolved. Two requests for the title-page credit **alisher** were intentionally excluded.
+- Two fresh Android 9 emulators received synthetic favorites and history for every row from both historical files before installing the optimized 4.0 build. With both old books intact, the upgrade retained 31,397 distinct bookmarked entries. With only the saved spellings available, some homonyms were indistinguishable and resolved to 31,365 distinct entries. After two launches, each result matched the expected IDs and order, including the 200 most recent distinct visits.
+- Repository tests also check deduplication, ordering, clearing history independently of bookmarks and replacing a truncated dictionary cache without losing a saved bookmark.
+- On Android 14, Backup Manager backed up a launched 3.2 test installation and restored the legacy database byte for byte on 4.0 using the emulator’s local transport. After two optimized launches, **agentlik** still mapped to the branch-office meaning in both saved words and history. The new dictionary cache is excluded from backups. We did not test a cloud transfer between physical devices.
 
 ### Reader and search
 
@@ -41,13 +62,34 @@ Use a dedicated emulator for instrumentation. The test runner redirects database
 
 ## iPhone and iPad
 
-The final database passed 12 unit tests and 10 UI tests on an iPhone 18 Pro simulator running iOS 27.2. The iPad Air 11-inch simulator passed 12 unit tests and four selected UI tests on iPadOS 27.2. The exported Simulator app was separately installed and launched on both. Earlier builds were exercised on an iPhone SE simulator running iOS 26.3 and at a 320 × 568 point layout size.
+All 125 checks passed in the final XCTest runs on five arm64 simulators. The tests ran against Debug builds. We installed the app from the Release Simulator ZIP separately on each device, checked the executable and dictionary against the archive, and inspected light and dark appearances with large accessibility text.
 
-The app targets iOS 15. An ARM64 device archive and a development-signed IPA were built and the local signature verified. These checks do not establish physical-device coverage or runtime behavior on every supported OS. See [Xcode build and test instructions](../ios/README.md).
+| Simulator | OS | Unit tests | UI tests |
+| --- | --- | --- | --- |
+| iPhone 13 mini | iOS 17.5 | 15 passed | 10 passed |
+| iPad (6th generation) | iPadOS 17.5 | 15 passed | 10 passed |
+| iPhone SE (2nd generation) | iOS 26.3.1 | 15 passed | 10 passed |
+| iPhone 18 Pro | iOS 27.2 | 15 passed | 10 passed |
+| iPad mini (A17 Pro) | iPadOS 27.2 | 15 passed | 10 passed |
+
+We made two changes to the UI tests after the first iOS 17.5 runs. The app source and packaged builds stayed unchanged.
+
+- On the iPhone 13 mini, XCTest stopped in its automation framework while resolving a confirmation button. The same test and then the entire suite passed in isolation. The test now searches for buttons within the active screen or alert.
+- On the sixth-generation iPad, a tap at 90% of the settings row missed the switch by two points. The test now taps the switch directly. The compact list persisted after a restart and its bookmark button stayed accessible.
+
+The UI tests covered rotation, numbered meanings, saved words, recent visits, Cyrillic input, spelling suggestions, offline privacy information and searching within a definition.
+
+A separate Swift check used the dictionary from the exported app. It checked the ID and text of every entry, all 12,845 aliases and 4,798 apostrophe-free variants. All 50,220 Return-key cases matched the expected behavior, including 2,423 ambiguous terms that require an explicit choice.
+
+The deployment target is iOS 15. All 14 app source files passed type checking against that target. We built an ARM64 device archive and verified the local development signature. The [Simulator and device instructions](../ios/README.md) explain how to run the app.
+
+We did not run the app on physical hardware or on iOS 15, 16 or 18. Xcode rejected the downloaded iOS 18.2 simulator image because it could not verify the signature. The image was removed.
 
 ## Dictionary and release artifacts
 
-The [dictionary checks](lexicon.md#verify-or-regenerate) compare the bundle to a fresh rebuild from both historical files. The 23 Python tests include a full comparison of Java and Python search keys. The iOS tests check the same bundled entries and aliases. Structural checks cannot resolve every transcription or interpretation against the printed volumes.
+The [dictionary checks](lexicon.md#verify-or-regenerate) compare the bundle to a fresh rebuild from both historical files. The 31 Python tests include a full comparison of Java and Python search keys. A separate host check exercised 36,269 distinct normalized queries against all 37,205 search rows. It checked 25,837 previews, 2,371 articles with meaning navigation and 732 groups of words spelled alike. Structural checks cannot resolve every transcription or interpretation against the printed volumes.
+
+The Android bundle, iOS development IPA and Simulator ZIP contained identical dictionary bytes. The database SHA-256 is `38ee3c7faadac6f21678f83c849ed94f3db372a51ebe3a4b423c05ccfddd4232`.
 
 Use a JDK, Python 3.10 or newer and a local [bundletool JAR](https://github.com/google/bundletool/releases). Build the bundle and inspect its manifest, packaged SQLite file, launcher images and R8 mapping.
 
@@ -64,5 +106,7 @@ python3 tools/verify_bundle.py "$SIGNED_AAB" \
   --bundletool "$BUNDLETOOL_JAR" --unsigned "$UNSIGNED_AAB" \
   --certificate "$UPLOAD_CERTIFICATE" --ios "$SIMULATOR_ZIP"
 ```
+
+A rehearsal with a disposable key verified that the signing checks rejected a modified input, a mismatched certificate and an attempt to overwrite an existing output. The test signature was discarded.
 
 Use the existing upload key for [Play App Signing](https://developer.android.com/studio/publish/app-signing). Keep keystores, passwords, provisioning profiles and private device packages out of source control. Verify the app ID, version, rollout scope and linked listing in Play Console before submitting for review.
