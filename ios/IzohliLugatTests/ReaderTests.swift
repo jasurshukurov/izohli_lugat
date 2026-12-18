@@ -419,6 +419,54 @@ final class ReaderTests: XCTestCase {
     }
 
     @MainActor
+    func testDeferredNavigationUsesTheLastCommandBeforeLayout() throws {
+        let value = article(size: 22)
+        let source = value.string as NSString
+        let first = source.range(of: "Izoh 13.")
+        let last = source.range(of: "Izoh 58.")
+        for command in ["meaning", "find", "top", "cancel", "replace"] {
+            let text = readingView()
+            text.frame = .zero
+            text.replaceArticle(value, newWord: true, phrase: first.location)
+            text.focusHit(first)
+            text.jump(to: last.location)
+            switch command {
+            case "find": text.focusHit(first)
+            case "top": text.jump(to: 0)
+            case "cancel":
+                text.focusHit(first)
+                text.focusHit(nil)
+            case "replace": text.replaceArticle(value, newWord: true)
+            default: break
+            }
+            text.frame = CGRect(x: 0, y: 0, width: 236, height: 165)
+            text.layoutIfNeeded()
+            if command == "meaning" {
+                XCTAssertTrue(try isVisible(last.location, in: text), command)
+            } else if command == "find" {
+                XCTAssertTrue(try isVisible(first.location, in: text), command)
+            } else {
+                XCTAssertEqual(text.contentOffset.y, 0, accuracy: 1, command)
+            }
+        }
+    }
+
+    @MainActor
+    func testVisiblePassageSurvivesAZeroSizedIntermediateLayout() throws {
+        let text = readingView()
+        let source = text.attributedText.string as NSString
+        let passage = source.range(of: "Izoh 31.")
+        text.jump(to: passage.location)
+        XCTAssertTrue(try isVisible(passage.location, in: text))
+        text.frame.size = .zero
+        text.layoutIfNeeded()
+        text.replaceArticle(article(size: 28), newWord: false)
+        text.frame.size = CGSize(width: 246, height: 176)
+        text.layoutIfNeeded()
+        XCTAssertTrue(try isVisible(passage.location, in: text))
+    }
+
+    @MainActor
     func testDistantDestinationsUseTheFinalLinePositionsOnFirstOpen() throws {
         let article = article(size: 22)
         let late = (article.string as NSString).range(of: "Izoh 58.")

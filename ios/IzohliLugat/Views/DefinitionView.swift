@@ -130,10 +130,17 @@ struct DefinitionView: UIViewRepresentable {
 
     final class ReadingTextView: UITextView {
         static func articleView() -> ReadingTextView {
+            let view: ReadingTextView
             if #available(iOS 16.0, *) {
-                return ReadingTextView(usingTextLayoutManager: false)
+                view = ReadingTextView(usingTextLayoutManager: false)
+            } else {
+                view = ReadingTextView()
             }
-            return ReadingTextView()
+            // TextKit 1 can still estimate the heights of preceding paragraphs
+            // on iOS 26. A distant Find result or a resize then uses the wrong
+            // line. Lay out this single article in order on every OS version.
+            view.layoutManager.allowsNonContiguousLayout = false
+            return view
         }
 
         /// UTF-16 locations survive line wrapping and changes in type size.
@@ -145,11 +152,15 @@ struct DefinitionView: UIViewRepresentable {
             let hitWasVisible: Bool
         }
 
+        private enum Destination {
+            case hit
+            case passage(Int, keepingHeader: Bool)
+        }
+
         private var activeHit: NSRange?
         private var pendingResize: Passage?
         private var positioning = false
-        private var pendingHit = false
-        private var pendingPhrase: Int?
+        private var destination: Destination?
         private var hasArticle = false
 
         private func caret(at index: Int) -> CGRect? {
@@ -203,8 +214,7 @@ struct DefinitionView: UIViewRepresentable {
             if newWord {
                 stopMomentum()
                 activeHit = nil
-                pendingHit = false
-                pendingPhrase = phrase
+                destination = phrase.map { .passage($0, keepingHeader: true) }
             }
             attributedText = article
             hasArticle = article.length > 0
@@ -212,20 +222,26 @@ struct DefinitionView: UIViewRepresentable {
                 selectedRange = selected
             }
             layoutIfNeeded()
-            if let saved { restore(saved) }
-            else {
+            if let saved, destination == nil {
+                if bounds.isEmpty { pendingResize = saved }
+                else { restore(saved) }
+            } else if newWord {
                 scroll(to: 0)
-                revealInitialPhrase()
             }
+            revealDestination()
         }
 
-        // The SwiftUI bridge often supplies the article before the first layout.
-        // Consume this destination once, keeping the header if there is already
-        // room to see both the expression and the start of its explanation.
-        private func revealInitialPhrase() {
-            guard !bounds.isEmpty, let index = pendingPhrase else { return }
-            pendingPhrase = nil
-            positionPassage(at: index, keepingHeader: true)
+        // SwiftUI can deliver several commands before the first usable layout
+        // or while resizing. Only the last one should move the reader.
+        private func revealDestination() {
+            guard !bounds.isEmpty, let destination else { return }
+            self.destination = nil
+            switch destination {
+            case .hit: revealHit(explicit: true)
+            case let .passage(index, keepingHeader):
+                if index == 0 { scroll(to: 0) }
+                else { positionPassage(at: index, keepingHeader: keepingHeader) }
+            }
         }
 
         // Capture against the old layout. By layoutSubviews the new width
@@ -239,7 +255,7 @@ struct DefinitionView: UIViewRepresentable {
         }
 
         private func prepareForResize() {
-            guard hasArticle, !positioning, pendingResize == nil, !bounds.isEmpty else { return }
+            guard hasArticle, !positioning, pendingResize == nil, destination == nil, !bounds.isEmpty else { return }
             positioning = true
             pendingResize = passage()
             positioning = false
@@ -254,26 +270,25 @@ struct DefinitionView: UIViewRepresentable {
                 pendingResize = nil
                 restore(saved)
             }
-            revealInitialPhrase()
-            if pendingHit {
-                pendingHit = false
-                revealHit(explicit: true)
-            }
+            revealDestination()
         }
 
         func focusHit(_ range: NSRange?) {
             activeHit = range
-            pendingHit = false
-            guard range != nil else { return }
-            pendingPhrase = nil
-            pendingResize = nil
-            stopMomentum()
-            guard !bounds.isEmpty else {
-                pendingHit = true
+            guard range != nil else {
+                if case .hit = destination { destination = nil }
                 return
             }
+            navigate(to: .hit)
+        }
+
+        private func navigate(to target: Destination) {
+            pendingResize = nil
+            stopMomentum()
+            destination = target
+            guard !bounds.isEmpty else { return }
             layoutIfNeeded()
-            revealHit(explicit: true)
+            revealDestination()
         }
 
         private func revealHit(explicit: Bool) {
@@ -294,15 +309,7 @@ struct DefinitionView: UIViewRepresentable {
         }
 
         func jump(to index: Int) {
-            stopMomentum()
-            pendingResize = nil
-            pendingHit = false
-            pendingPhrase = nil
-            guard index > 0 else {
-                scroll(to: 0)
-                return
-            }
-            positionPassage(at: index, keepingHeader: false)
+            navigate(to: .passage(max(0, index), keepingHeader: false))
         }
 
         private func positionPassage(at index: Int, keepingHeader: Bool) {
