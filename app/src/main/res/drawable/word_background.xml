@@ -1,0 +1,9 @@
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="?attr/colorControlHighlight">
+    <item>
+        <selector>
+            <item android:state_activated="true" android:drawable="@color/accent_tint" />
+            <item android:drawable="@color/paper" />
+        </selector>
+    </item>
+</ripple>

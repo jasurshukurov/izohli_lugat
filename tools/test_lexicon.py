@@ -1,0 +1,164 @@
+"""Run with python3 -m unittest discover -s tools -p 'test_lexicon*.py'."""
+
+from collections import Counter
+from contextlib import closing
+from pathlib import Path
+import sqlite3
+import tempfile
+import unittest
+
+if __package__:
+    from . import lexicon
+    from .lexicon_corrections import fix_words
+    from .lexicon_legacy import convert, transliterate
+    from .lexicon_text import clean_ocr, legacy_text, spelling
+else:
+    import lexicon
+    from lexicon_corrections import fix_words
+    from lexicon_legacy import convert, transliterate
+    from lexicon_text import clean_ocr, legacy_text, spelling
+
+
+class EditorialTest(unittest.TestCase):
+    def test_source_apostrophes(self):
+        self.assertEqual(spelling("o'zbek g'alla ma‘no e‘lon"), "o‘zbek g‘alla ma’no e’lon")
+
+    def test_context_sensitive_cyrillic(self):
+        for word, expected in {
+            "Ер": "Yer", "МЕЪЁР": "ME’YOR", "объект": "obyekt",
+            "съезд": "syezd", "цирк": "sirk", "абзац": "abzas",
+            "конституция": "konstitutsiya", "дўст": "do‘st", "шеър": "she’r",
+            "судья": "sudya", "батальон": "batalyon", "поезд": "poyezd",
+        }.items():
+            with self.subTest(word=word):
+                self.assertEqual(transliterate(word), expected)
+        self.assertEqual(convert("эчки 6ўлиб"), "echki bo‘lib")
+        self.assertEqual(convert("6 киши"), "6 kishi")
+
+    def test_page_breaks_and_dates(self):
+        counts = Counter({"kitob": 8, "ki": 5})
+        self.assertEqual(clean_ocr("Ki\n\f\nZAR 340\n\ntob o'qimoq.", counts), "Kitob o‘qimoq.")
+        self.assertEqual(clean_ocr("Yangi\n\f\nZAR 340\n\nkitob.", counts), "Yangi kitob.")
+        self.assertEqual(clean_ocr("1991-yil 1 sentyabr‘.", counts), "1991-yil 1 sentabr.")
+        self.assertEqual(clean_ocr("So'z.\n\n20 – O'zbek tilining izohli lug'ati\n\nMisol.", counts),
+                         "So‘z.\n\nMisol.")
+
+    def test_origins_senses_and_examples(self):
+        self.assertEqual(clean_ocr("(a. 51 – ilm) 1 Bilim. shsh Ilm ol.\n\n2 Fan.", Counter()),
+                         "[a. – ilm] 1. Bilim. Ilm ol.\n\n2. Fan.")
+        self.assertEqual(legacy_text(" 1) [a. – ilm] Bilim.%n 2) Fan."),
+                         "[a. – ilm] 1. Bilim.\n\n2. Fan.")
+        self.assertEqual(clean_ocr("Til.\n\n2 So'z.\n\n8 Gap.\n\n4 Matn.", Counter()),
+                         "1. Til.\n\n2. So‘z.\n\n3. Gap.\n\n4. Matn.")
+        self.assertEqual(clean_ocr("q. kitob 1.", Counter()), "q. kitob 1.")
+
+    def test_spelling_does_not_overwrite_other_words(self):
+        self.assertEqual(fix_words("Aks ettirmoq. Etimologiya. Etim bola. Etti kun."),
+                         "Aks ettirmoq. Etimologiya. Yetim bola. Yetti kun.")
+        self.assertEqual(fix_words("Bu erda engil-bosh, engil kiyim va chang-chung."),
+                         "Bu yerda engil-bosh, yengil kiyim va chang-chung.")
+        self.assertEqual(fix_words("U aytadi. kYoshliko. «YTA». «Y3MD»."),
+                         "U aytadi. «Yoshlik». «O‘TA». «O‘zME».")
+        self.assertEqual(fix_words("4 Harorati, qo‘ri ketgan."), "4 Harorati, qo‘ri ketgan.")
+        self.assertEqual(fix_words("xeli-xeshim"), "xeli-xeshim")
+
+    def test_bad_data_is_rejected(self):
+        for word, text in (
+            ("", "Misol."), ("so'z", "Misol."), ("soz2", "Misol."),
+            ("so‘z", ""), ("so‘z", "Yomon  oraliq."), ("so‘z", "Sahifa\f"),
+            ("so‘z", "[a. – til]"), ("so‘z", "1. Bir.\n\n3. Uch."),
+            ("so‘z", "[a. – til] 1. Bir.\n\n2. Ikki.\n\n2. Ikki."),
+        ):
+            with self.subTest(word=word, text=text):
+                with self.assertRaises(ValueError):
+                    lexicon.validate_entry(3, word, text)
+        lexicon.validate_entry(3, "so‘z", "[a. – til] 1. Bir.\n\n2. Ikki.")
+
+    def test_cross_references_need_a_reachable_definition(self):
+        links = [(1, "a", "q. b."), (2, "b", "ayn. d.")]
+        with self.assertRaises(ValueError):
+            lexicon.validate_references(links)
+        with self.assertRaises(ValueError):
+            lexicon.validate_references(links + [(3, "d", "q. a.")])
+        lexicon.validate_references(links + [(3, "d", "q. a."), (4, "d", "Izoh.")])
+
+    def test_unexpected_source_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            bad = directory / "unexpected.sqlite"
+            bad.write_bytes(b"not a dictionary")
+            with self.assertRaisesRegex(ValueError, "Unexpected source file"):
+                lexicon._source(bad, "A.sqlite", directory)
+
+
+class BundleTest(unittest.TestCase):
+    def setUp(self):
+        self.db = lexicon._open(lexicon.ASSET)
+        self.addCleanup(self.db.close)
+
+    def test_full_coverage_and_index(self):
+        summary = lexicon.validate(self.db)
+        self.assertGreaterEqual(summary["entries"], 32000)
+        self.assertGreaterEqual(summary["aliases"], 12000)
+        self.assertEqual(len(summary["sha256"]), 64)
+        self.assertIsNone(self.db.execute("SELECT 1 FROM izohli WHERE id IN (1, 16447)").fetchone())
+
+    def test_migration_and_spelling(self):
+        for i, original, displayed in (
+            (13755, "lukeat", "lug‘at"), (12898, "kuz", "ko‘z"), (6436, "dust", "do‘st"),
+            (50012, "БАҲОДИР", "bahodir"), (50015, "o'zbekiston", "O‘zbekiston"),
+            (10360, "in’eksiya", "inyeksiya"), (9326, "haqq", "haq"),
+            (9068, "hali", "halp"), (40538, "zildek", "zilday"),
+        ):
+            with self.subTest(original=original):
+                self.assertEqual((displayed,), self.db.execute(
+                    "SELECT i.latin FROM alias a JOIN izohli i ON i.id = a.entry_id "
+                    "WHERE i.id=? AND a.word=?", (i, original)).fetchone())
+
+    def test_meanings_and_ranking(self):
+        for word, expected in {
+            "ota": "farzand", "ot": "Minish", "o‘t": "Yonish",
+            "kuz": "qishdan", "ko‘z": "ko‘rish", "do‘st": "Qarashlari",
+            "osh": "ovqat", "ko‘l": "suv", "maktab": "savod",
+            "lug‘at": "so‘zlarni", "va": "bog‘lash", "gul": "chechak",
+            "qalay": "Qanday", "to‘p": "koptok", "halp": "Jon halpida",
+        }.items():
+            with self.subTest(word=word):
+                (first,) = self.db.execute(
+                    "SELECT i.latin_def FROM browse b JOIN izohli i ON i.id = b.entry_id "
+                    "WHERE i.latin=? ORDER BY b.position LIMIT 1", (word,)).fetchone()
+                self.assertIn(expected, first)
+        self.assertEqual(3, self.db.execute(
+            "SELECT count(*) FROM izohli WHERE latin='o‘t'").fetchone()[0])
+
+    def test_references_and_note_formatting(self):
+        entries = dict(self.db.execute(
+            "SELECT id, latin_def FROM izohli WHERE id IN (61, 9699, 25052, 50483, 50484, 50485)"))
+        self.assertIn("xurrak", entries[50483])
+        self.assertIn("Mushuk", entries[50484])
+        self.assertIn("koloniyaga", entries[50485])
+        self.assertIn("tillari", entries[25052])
+        self.assertFalse(lexicon._NOTE.sub("", entries[61]).startswith(". "))
+        self.assertTrue(lexicon._NOTE.sub("", entries[9699]).startswith("1. axloqi"))
+
+    def test_reader_numbering_and_earlier_repairs(self):
+        entries = dict(self.db.execute(
+            "SELECT id, latin_def FROM izohli WHERE id IN (337, 2957, 12368, 25136, 29990, 32323)"))
+        self.assertIn("echki bo‘lib", entries[337])
+        self.assertIn("pichoqsiz. Bepichoq", entries[2957])
+        self.assertNotIn("sht Ahmad", entries[12368])
+        self.assertNotIn("YuZ", entries[29990])
+        self.assertTrue(entries[32323].startswith("[a. – oila; xotin] 1. "))
+        self.assertEqual([int(m[1]) for m in lexicon._SENSE.finditer(entries[25136])],
+                         list(range(1, 8)))
+
+    def test_truncation_fails_even_with_consistent_sqlite(self):
+        with closing(sqlite3.connect(":memory:")) as db:
+            self.db.backup(db)
+            db.execute("DELETE FROM izohli WHERE id=40544")
+            with self.assertRaises(ValueError):
+                lexicon.validate(db)
+
+
+if __name__ == "__main__":
+    unittest.main()

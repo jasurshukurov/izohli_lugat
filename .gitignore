@@ -1,9 +1,40 @@
+# Local build and IDE state
+.gradle/
+**/build/
+**/.cxx/
+**/.externalNativeBuild/
 *.iml
-.gradle
-/local.properties
-/.idea/workspace.xml
-/.idea/libraries
+.idea/
+local.properties
 .DS_Store
-/build
-/captures
-.externalNativeBuild
+/captures/
+**/__pycache__/
+.pytest_cache/
+*.pyc
+
+# Releases and signing material
+*.aab
+*.apks
+*.apk
+*.keystore
+*.jks
+*.p12
+*.p8
+*.pem
+*.mobileprovision
+keystore.properties
+key.properties
+.env
+.env.*
+app/release/
+*.ipa
+*.xcarchive
+*.dSYM/
+
+# Xcode
+DerivedData/
+**/xcuserdata/
+*.xcuserstate
+*.xcuserdatad
+.swiftpm/
+.build/

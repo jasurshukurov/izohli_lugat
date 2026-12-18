@@ -1,31 +1,30 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorPrimary">#3F51B5</color>
-    <color name="colorPrimaryDark">#303F9F</color>
-    <color name="colorAccent">#FF4081</color>
+    <!-- Original Izohli lugʻat gold. Dark ink keeps controls legible on it. -->
+    <color name="gold">#EDBE2E</color>
+    <color name="chrome">@color/gold</color>
+    <color name="on_chrome">#281F0F</color>
+    <color name="brass">#543500</color>
+    <color name="paper">#FFFCF5</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="search_outline">@android:color/transparent</color>
+    <color name="ink">#292518</color>
+    <color name="heading">#2C2415</color>
+    <color name="secondary">#625B4E</color>
+    <color name="muted_icon">#766C59</color>
+    <color name="line">#E6E0D3</color>
+    <color name="accent">#765300</color>
+    <color name="on_accent">#FFFFFF</color>
+    <color name="accent_tint">#FFEDAD</color>
+    <color name="saved">#906306</color>
+    <color name="match">#FFE195</color>
+    <color name="warning">#AE342F</color>
+    <color name="toolbar_ripple">#25281F0F</color>
+    <color name="ornament">#38694700</color>
+    <color name="ornament_outer">#28694700</color>
+    <color name="ornament_inner">#47694700</color>
+    <color name="ornament_fill">#17694700</color>
 
-    <color name="theme_primary">#edbe2e</color>
-    <color name="theme_primary_dark">#e4b62c</color>
-    <color name="theme_accent">#3399ee</color>
-
-    <color name="dim">#80000000</color>
-    <color name="light_blue">#FF91DEFF</color>
-    <color name="red">#DD3333</color>
-    <color name="green">#008000</color>
-
-    <color name="black">#000000</color>
-    <color name="white">#FFFFFF</color>
-
-    <!--Grays-->
-    <color name="dark_gray">#444444</color>
-    <color name="medium_gray">#777777</color>
-    <color name="light_gray">#AAAAAA</color>
-    <color name="lighter_gray">#DEDEDE</color>
-    <color name="off_white">#F7F7F7</color>
-    <color name="translucent_gray">#33777777</color>
-    <color name="translucent_black">#77000000</color>
-
-    <!-- portal library colors -->
-    <color name="portal_permission_notification">@color/theme_primary</color>
-    <color name="portal_foreground_notification">@color/light_gray</color>
+    <!-- Old Android versions always draw white system icons. -->
+    <color name="status_bar">#503B0A</color>
+    <color name="nav_bar">#281F0F</color>
 </resources>

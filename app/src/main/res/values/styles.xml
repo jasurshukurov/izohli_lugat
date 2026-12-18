@@ -1,41 +1,83 @@
 <resources>
+    <bool name="light_system_bars">true</bool>
 
-    <!-- Base application theme. -->
-    <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
-        <!-- Customize your theme here. -->
-        <item name="colorPrimary">@color/colorPrimary</item>
-        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
-        <item name="colorAccent">@color/white</item>
+    <style name="Theme.IzohliLugat" parent="Base.Theme.IzohliLugat" />
+
+    <style name="Base.Theme.IzohliLugat" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/accent</item>
+        <item name="colorOnPrimary">@color/on_accent</item>
+        <item name="colorPrimaryContainer">@color/accent_tint</item>
+        <item name="colorOnPrimaryContainer">@color/heading</item>
+        <item name="colorSecondary">@color/accent</item>
+        <item name="colorSecondaryContainer">@color/accent_tint</item>
+        <item name="colorOnSecondaryContainer">@color/heading</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorSurfaceContainerHigh">@color/paper</item>
+        <item name="colorOnSurface">@color/ink</item>
+        <item name="colorOnSurfaceVariant">@color/secondary</item>
+        <item name="colorError">@color/warning</item>
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:colorBackground">@color/paper</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/secondary</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/nav_bar</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="windowActionModeOverlay">true</item>
     </style>
 
-    <style name="Theme.Design" parent="Base.Theme.Design">
+    <style name="IconButton">
+        <item name="android:layout_width">@dimen/icon_target</item>
+        <item name="android:layout_height">@dimen/icon_target</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="tint">@color/accent</item>
     </style>
 
-    <style name="Base.Theme.Design" parent="Theme.AppCompat.Light.NoActionBar">
-        <item name="colorPrimary">@color/theme_primary</item>
-        <item name="colorPrimaryDark">@color/theme_primary_dark</item>
-
-        <item name="colorAccent">@color/theme_primary_dark</item>
-        <item name="android:panelColorForeground">@color/theme_primary_dark</item>
-
-        <!--<item name="android:textColorPrimary">@color/white</item>-->
-        <item name="android:windowActionBarOverlay">true</item>
-        <item name="windowActionBarOverlay">true</item>
+    <style name="IconButton.Toolbar">
+        <item name="android:background">@drawable/toolbar_ripple</item>
+        <item name="tint">@color/on_chrome</item>
     </style>
 
-    <style name="MyToolBar" parent="AppTheme">
-        <item name="android:color">@color/white</item>
-        <item name="android:textColorSecondary">@color/white</item>
-    </style>
-    <style name="ColoredButton" parent="Widget.AppCompat.Button.Colored">
-        <item name="colorButtonNormal">@color/theme_primary_dark</item>
-        <item name="android:textColor">@color/white</item>
-    </style>
-
-    <style name="SplashTheme" parent="Theme.AppCompat.NoActionBar">
-        <item name="android:windowBackground">@drawable/splash</item>
+    <style name="ListHeading">
+        <item name="android:fontFamily">serif</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">23sp</item>
+        <item name="android:textColor">@color/heading</item>
+        <item name="android:gravity">center</item>
     </style>
 
+    <style name="HelperText">
+        <item name="android:textSize">15sp</item>
+        <item name="android:lineSpacingExtra">3dp</item>
+        <item name="android:textColor">@color/secondary</item>
+        <item name="android:gravity">center</item>
+    </style>
 
+    <style name="SearchField" parent="Widget.AppCompat.EditText">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:paddingTop">6dp</item>
+        <item name="android:paddingBottom">6dp</item>
+        <item name="android:background">@null</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:inputType">text|textNoSuggestions</item>
+        <item name="android:imeOptions">actionSearch|flagNoFullscreen</item>
+        <item name="android:maxLength">128</item>
+        <item name="android:saveEnabled">false</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textColorHint">@color/secondary</item>
+        <item name="android:gravity">center_vertical|start</item>
+    </style>
 
+    <style name="NavLabel" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:textSize">12sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
 </resources>

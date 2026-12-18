@@ -1,0 +1,25 @@
+<resources>
+    <color name="chrome">#2C2415</color>
+    <color name="on_chrome">@color/gold</color>
+    <color name="brass">#FFDA70</color>
+    <color name="paper">#171611</color>
+    <color name="surface">#24221D</color>
+    <color name="search_outline">#89764D</color>
+    <color name="ink">#F3EFE6</color>
+    <color name="heading">#FFF8E4</color>
+    <color name="secondary">#CBC3B3</color>
+    <color name="muted_icon">#BAAF9A</color>
+    <color name="line">#403C33</color>
+    <color name="accent">@color/gold</color>
+    <color name="on_accent">#281F0F</color>
+    <color name="accent_tint">#51411C</color>
+    <color name="saved">@color/gold</color>
+    <color name="match">#644906</color>
+    <color name="warning">#FFB4A9</color>
+    <color name="toolbar_ripple">#32EDBE2E</color>
+    <color name="ornament">#40EDBE2E</color>
+    <color name="ornament_outer">#2CEDBE2E</color>
+    <color name="ornament_inner">#50EDBE2E</color>
+    <color name="ornament_fill">#1DEDBE2E</color>
+    <color name="status_bar">@color/chrome</color>
+</resources>

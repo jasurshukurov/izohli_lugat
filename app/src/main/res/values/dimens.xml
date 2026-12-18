@@ -1,0 +1,5 @@
+<resources>
+    <dimen name="gutter">20dp</dimen>
+    <dimen name="reader_gutter">24dp</dimen>
+    <dimen name="icon_target">48dp</dimen>
+</resources>

@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.IzohliLugat" parent="Base.Theme.IzohliLugat">
+        <item name="android:windowLightStatusBar">@bool/light_system_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/light_system_bars</item>
+    </style>
+</resources>

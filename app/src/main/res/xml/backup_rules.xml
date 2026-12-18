@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <include domain="database" path="library.sqlite" />
+    <!-- Pre-4.0 backups keep personal lists in the same files as the old books. -->
+    <include domain="database" path="dictionary.sqlite" />
+    <include domain="database" path="A.sqlite" />
+    <include domain="sharedpref" path="MyPref.xml" />
+</full-backup-content>
