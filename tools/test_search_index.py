@@ -20,6 +20,11 @@ SAMPLES = {
     "  OʻZBEKISTON ": "o'zbekiston",
     "ЎЗБЕКИСТОН": "o'zbekiston",
     "ҒИШТ": "g'isht",
+    "ÖZBEK": "o'zbek",
+    "Ğişt": "g'isht",
+    "G\u0306is\u0327t": "g'isht",
+    "Öquvçi": "o'quvchi",
+    "Şahar": "shahar",
     "ҚЎЛ": "qo'l",
     "Маъно": "ma'no",
     "МЕЪЁР": "me'yor",
@@ -117,6 +122,10 @@ class SearchIndexTest(unittest.TestCase):
             validate_index(db)
             spellings = [r[0] for r in db.execute(
                 "SELECT latin FROM izohli UNION ALL SELECT word FROM alias")]
+            keys = set(db.execute("SELECT entry_id, normalized FROM search"))
+            for entry_id, alias in db.execute("SELECT entry_id, word FROM alias"):
+                self.assertIn((entry_id, normalize(alias.upper())), keys, alias)
+                spellings.append(alias.upper())
         spellings.extend(SAMPLES)
         spellings.extend("O" + mark + "rik" for mark in "'`´ʻʼʹʽʾˈ‘’‛′＇ꞌ")
         with tempfile.TemporaryDirectory() as directory:

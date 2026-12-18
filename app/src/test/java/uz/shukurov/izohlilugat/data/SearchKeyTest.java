@@ -21,6 +21,15 @@ public class SearchKeyTest {
         assertEquals("", SearchKey.fold("\u200b\n"));
     }
 
+    @Test public void alternateLatinLettersKeepTheSameUzbekSearchKeys() {
+        assertEquals("o'zbek", SearchKey.normalize("ÖZBEK"));
+        assertEquals("g'isht", SearchKey.normalize("Ğişt"));
+        assertEquals("o'quvchi", SearchKey.normalize("Öquvçi"));
+        assertEquals("g'isht", SearchKey.normalize("G\u0306is\u0327t"));
+        assertEquals("shahar", SearchKey.normalize("Şahar"));
+        assertNotEquals(SearchKey.normalize("sher"), SearchKey.normalize("şe’r"));
+    }
+
     @Test public void uzbekCyrillicAndContextualLetters() {
         assertEquals("o'zbekiston", SearchKey.normalize("ЎЗБЕКИСТОН"));
         assertEquals("o'zbekiston", SearchKey.normalize("У\u0306збекистон"));

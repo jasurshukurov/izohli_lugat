@@ -27,7 +27,8 @@ _CYRILLIC = dict(zip(
     "абвгдёжзийклмнопрстуфхчшщыэюяўғқҳ",
     "a b v g d yo j z i y k l m n o p r s t u f x ch sh shch i e yu ya o' g' q h".split()
 ))
-_VOWELS = "аеёиоуыэюяўaeiou"
+_LATIN_VARIANTS = {"ş": "sh", "ç": "ch", "ö": "o'", "ğ": "g'", "ı": "i"}
+_VOWELS = "аеёиоуыэюяўaeiouö"
 _INTRO = re.compile(r"^\s*(?:\[[^\]]{1,220}\]\s*)?(?:1[.)]?\s+)?")
 
 
@@ -61,8 +62,8 @@ def normalize(value: str) -> str:
             text = "'"
         elif char in _DASHES:
             text = "-"
-        elif char == "ı":
-            text = "i"
+        elif char in _LATIN_VARIANTS:
+            text = _LATIN_VARIANTS[char]
         else:
             text = _CYRILLIC.get(char, char)
         result.append(text)
@@ -113,12 +114,14 @@ def _rows(db):
     for entry_id, alias in db.execute("SELECT entry_id, word FROM alias"):
         if entry_id not in ids:
             raise ValueError(f"Alias points to missing entry {entry_id}")
-        normalized = normalize(alias)
-        folded = normalized.replace("'", "")
-        if not folded:
-            raise ValueError(f"Empty alias for entry {entry_id}")
-        if (folded, normalized, entry_id, 1) not in terms:
-            terms.add((folded, normalized, entry_id, 0))
+        # Uppercasing a damaged 2019 spelling can change its characters
+        # (the micro sign in Айµай becomes Greek mu). Preserve both keys.
+        for normalized in {normalize(alias), normalize(alias.upper())}:
+            folded = normalized.replace("'", "")
+            if not folded:
+                raise ValueError(f"Empty alias for entry {entry_id}")
+            if (folded, normalized, entry_id, 1) not in terms:
+                terms.add((folded, normalized, entry_id, 0))
     return browse, sorted(terms)
 
 

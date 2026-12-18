@@ -5,12 +5,12 @@ bundle without downloading word lists or contacting a dictionary service.
 A row represents a headword with one or more related senses. Homonyms have
 separate rows and IDs, so the row count includes repeated spellings.
 
-The current release contains **32,433 entries** for **31,670 distinct
-spellings**, plus 12,845 aliases. It restores 549 headings previously
-embedded in other definitions and 340 earlier entries, with 442 new
+The current release contains **32,577 entries** for **31,708 distinct
+spellings**, plus 12,845 aliases. It restores 552 headings previously
+embedded in other definitions and 340 earlier entries, with 583 new
 supplementary senses. The editorial files include 3,452 guarded headword
-changes, 1,248 reviewed opening notes and 712 targeted source corrections.
-Another 5,418 changes to normalized passages cover 4,121 entries.
+changes, 1,248 reviewed opening notes and 716 targeted source corrections.
+Another 11,093 changes to normalized passages cover 7,278 entries.
 
 ## Source material
 
@@ -51,6 +51,28 @@ used by the dictionary. Compare [disproziy](https://izoh.uz/word/disproziy),
 label for [toriy](https://izoh.uz/word/toriy) was omitted.
 A two-way pointer between *semitologiya* and *somiyshunoslik* was resolved
 using the neighboring *somiyshunos* entry and the cited *semitolog* gloss.
+
+In the Q section, pages 295, 345 and 395 were out of sequence. The build
+reattaches the split examples to *qorovul* and *quyulmoq*, keeping the
+original IDs. Other recovered headings include *kuymanmoq*, *-oq* and
+[*jayb*](https://www.uzlocal.uz/uz/articles/lexicon/explanatory/%D0%96%D0%90%D0%99%D0%91).
+Two print credits were removed from *padarona* and *selsiy*. The source
+credits A. Madvaliyev as a coauthor of the former section and author of the
+latter section. Restored punctuation and speaker labels sometimes depend
+on context where both transcriptions were damaged.
+
+The [Uzbek educational corpus](https://uzschoolcorpara.uz/uz/Dictionary?q=sovitkich)
+helped resolve temperature symbols in *sovitkich*. For *funt*, the weight
+conversions follow [NIST tables](https://www.nist.gov/document/2025-nist-handbook-133-appendix-e#page=20),
+the [historical metrology tables](https://history.niv.ru/doc/encyclopedia/soviet-historical/articles/131/metrologiya.htm)
+and the [museum of scales and measures](https://museum.vzvt.ru/istoriya/takie-raznye-vesy/aptechnye-vesy-i-mery/).
+Examples of former currencies follow the European Central Bank records for
+[Ireland](https://www.ecb.europa.eu/euro/exchange/ir/html/index.en.html)
+and [Cyprus](https://www.ecb.europa.eu/euro/changeover/cyprus/html/index.ga.html).
+The *singa* entry omits a damaged example that confused
+[scurvy](https://www.nhs.uk/conditions/scurvy/) with
+[rickets](https://www.nhs.uk/conditions/rickets-and-osteomalacia/).
+
 The text may still contain transcription errors, incomplete examples, and
 missing words. Spelling checks and structural validation cannot certify every
 quotation or interpretation against print. This documentation records
@@ -124,6 +146,11 @@ and [the main entry](https://uz.wiktionary.org/w/index.php?oldid=621811).
 The search index preserves apostrophe placement so *og‘irlik* (weight) and
 [*o‘g‘irlik*](https://uz.wiktionary.org/w/index.php?oldid=605317) (under
 *o‘g‘irliq*) return different first results. Typing *ogirlik* offers both.
+When a spelling has multiple matches the reader keeps the choices visible.
+Search also accepts Ş, Ç, Ö and Ğ for sh, ch, o‘ and g‘, following the
+[alternative alphabet table](https://gov.uz/oz/nurota/pages/yangilangan-alifbo).
+These are input variants. The displayed headwords use the spellings of
+the dictionary and the [Uzbek spelling rules](https://imlo.uz/collections/ozbek-tilining-asosiy-imlo-qoidalari).
 
 The 2019 alignment restores 5,443 overlapping definitions and adds 340 earlier
 entries with IDs equal to 32,000 plus the old ID. Four other 2019 fragments
@@ -162,11 +189,11 @@ preserve example attributions.
 
 The validator checks SQLite integrity, foreign keys, coverage, literal
 headword edits, split and supplemental IDs, Unicode and paragraph formatting,
-accidental duplicate rows, numbering gaps, paired guillemets, parentheses
-in opening notes, search keys, order and preview
+accidental duplicate rows, numbering gaps, paired guillemets, repeated
+apostrophes, parentheses in notes and body text, search keys, order and preview
 offsets. It also follows every simple single-word redirect of the form
 *ayn. word.* or *q. word.* to a reachable explanation. The current bundle
-contains 451 such redirects. Longer references in examples, expressions
+contains 454 such redirects. Longer references in examples, expressions
 and numbered senses still require manual review. A full rebuild checks
 source hashes, edit anchors, historical spellings and legacy matches.
 

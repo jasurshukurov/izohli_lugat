@@ -16,6 +16,47 @@ final class ReaderTests: XCTestCase {
     }
 
     @MainActor
+    func testReturnOpensUniqueFullMatchesEvenWithLongerPrefixes() async throws {
+        let reader = DictionaryModel(store: DictionaryStore(libraryURL: temporaryLibrary()))
+        for (query, word) in [
+            ("lugat", "lug‘at"), ("OZBEK", "o‘zbek"), ("qogoz", "qog‘oz"),
+            ("ўзбек", "o‘zbek"), ("ÖZBEK", "o‘zbek"), ("sog‘liq", "sog‘lik"),
+            ("og‘irlik", "og‘irlik"), ("o‘g‘irlik", "o‘g‘irliq")
+        ] {
+            reader.setQuery(query)
+            reader.submit()
+            try await waitFor(query) { reader.selection != nil || reader.notice != nil }
+            XCTAssertEqual(reader.selection?.word, word, query)
+            XCTAssertNil(reader.notice, query)
+            reader.closeReader()
+        }
+    }
+
+    @MainActor
+    func testReturnKeepsAmbiguousPartialAndInferredMatchesInTheList() async throws {
+        let store = DictionaryStore(libraryURL: temporaryLibrary())
+        let reader = DictionaryModel(store: store)
+        let ambiguous = ["ot", "yozmoq", "dost", "ogil", "ogirlik"]
+        let partial = ["kitobx", "kitobdo", "itobdo", "lu’gat"]
+        let inferred = ["kitoblarimdan", "yozgan", "ktiob"]
+        for query in ambiguous + partial + inferred {
+            reader.notice = nil
+            reader.setQuery(query)
+            try await waitFor(query) { reader.result != nil }
+            let result = try XCTUnwrap(reader.result)
+            XCTAssertGreaterThan(result.count, 0, query)
+            XCTAssertEqual(result.suggested, inferred.contains(query), query)
+            if query == "kitobdo" || query == "itobdo" { XCTAssertEqual(result.count, 1, query) }
+            reader.submit()
+            XCTAssertEqual(result.page.submission, ambiguous.contains(query) ? .chooseMeaning : .keepResults, query)
+            XCTAssertEqual(reader.notice, ambiguous.contains(query) ? .severalMeanings : nil, query)
+            XCTAssertNil(reader.selection, query)
+        }
+        let history = try await store.page(in: .history)
+        XCTAssertEqual(history.total, 0)
+    }
+
+    @MainActor
     func testWindowsShareSavedWordsAndHistoryButKeepTheirOwnQueries() async throws {
         try await verifyWindows(using: DictionaryStore(libraryURL: temporaryLibrary()))
     }
@@ -69,6 +110,9 @@ final class ReaderTests: XCTestCase {
         }
         let spellings = ["O‘zbek", "o'zbek", "oʼzbek"]
         XCTAssertEqual(matches("ўзбек"), spellings)
+        XCTAssertEqual(matches("özbek"), spellings)
+        XCTAssertEqual(SearchKey.normalize("Öquvçi Ğişt Şahar"), "o'quvchi g'isht shahar")
+        XCTAssertEqual(SearchKey.normalize("G\u{0306}is\u{0327}t"), "g'isht")
         XCTAssertEqual(matches("OZBEK"), spellings)
         XCTAssertEqual(matches("oʻzbek"), spellings)
         XCTAssertEqual(matches("kitob - bilim"), ["Kitob  —  bilim"])

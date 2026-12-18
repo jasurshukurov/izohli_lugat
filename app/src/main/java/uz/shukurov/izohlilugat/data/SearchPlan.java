@@ -8,10 +8,11 @@ import android.database.sqlite.SQLiteDatabase;
 final class SearchPlan {
     // Equal spellings are contiguous in the full book. Two primary-key lookups identify
     // a homonym even if a filtered or saved list contains just one of its meanings.
-    static final String COLUMNS = "SELECT b.entry_id, i.latin, substr(i.latin_def, b.preview, 141),"
+    private static final String COLUMNS = "SELECT b.entry_id, i.latin, substr(i.latin_def, b.preview, 141),"
             + " EXISTS(SELECT 1 FROM favorites WHERE entry_id = b.entry_id),"
             + " EXISTS(SELECT 1 FROM book.browse n JOIN book.izohli other ON other.id = n.entry_id"
             + " WHERE n.position IN (b.position - 1, b.position + 1) AND other.latin = i.latin)";
+    static final String UNRANKED = COLUMNS + ", -1 AS relevance";
     static final String ENTRIES = " FROM book.browse b JOIN book.izohli i ON i.id = b.entry_id";
 
     private static final String PREFIX = " WHERE s.folded >= ? AND s.folded < ?";
@@ -19,6 +20,14 @@ final class SearchPlan {
     private static final String RANK = "min((CASE WHEN s.normalized = ? THEN 0"
             + " WHEN s.folded = ? THEN 2 WHEN instr(s.normalized, ?) = 1 THEN 4 ELSE 6 END)"
             + " + (1 - s.canonical))";
+
+    // The low bit only breaks ties between a headword and an alias. Both
+    // count when deciding whether Return can open an unambiguous meaning.
+    static Entry.Match match(int rank) {
+        if (rank == 0 || rank == 1) return Entry.Match.EXACT;
+        if (rank == 2 || rank == 3) return Entry.Match.FOLDED;
+        return Entry.Match.NONE;
+    }
 
     final Section section;
     final String normalized;
@@ -61,10 +70,10 @@ final class SearchPlan {
         if (normalized.isEmpty()) {
             if (section == Section.DICTIONARY) {
                 // position is a dense zero-based INTEGER PRIMARY KEY, including after edits.
-                return db.rawQuery(COLUMNS + ENTRIES + " WHERE b.position >= ? ORDER BY b.position LIMIT ?",
+                return db.rawQuery(UNRANKED + ENTRIES + " WHERE b.position >= ? ORDER BY b.position LIMIT ?",
                         new String[]{skip, take});
             }
-            return db.rawQuery(COLUMNS + " FROM "
+            return db.rawQuery(UNRANKED + " FROM "
                             + (section == Section.FAVORITES ? "favorites" : "history") + " m"
                             + " JOIN book.browse b ON b.entry_id = m.entry_id"
                             + " JOIN book.izohli i ON i.id = b.entry_id ORDER BY m.seq DESC LIMIT ? OFFSET ?",
@@ -74,7 +83,7 @@ final class SearchPlan {
         // Group aliases before pagination. Rank exact spellings ahead of folded and prefix
         // matches, then break ties by alphabet or list recency. Only fetch this page's text.
         String order = section == Section.DICTIONARY ? "b.position" : "m.seq DESC";
-        String sql = COLUMNS + " FROM (SELECT b.entry_id, b.preview, b.position, "
+        String sql = COLUMNS + ", b.relevance FROM (SELECT b.entry_id, b.preview, b.position, "
                 + (section == Section.DICTIONARY ? "b.position" : "-m.seq") + " AS sort_key, "
                 + RANK + " AS relevance FROM book.search s"
                 + " JOIN book.browse b ON b.entry_id = s.entry_id" + joinSection("s")

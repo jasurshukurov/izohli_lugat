@@ -96,7 +96,7 @@ public class DictionaryRepositoryTest {
         assertFalse(repo.getEntry(book.id).definition.isEmpty());
         assertEquals("ot", SearchKey.normalize(first(DICTIONARY, "OT").word));
         assertEquals("o't", SearchKey.normalize(first(DICTIONARY, "ЎТ").word));
-        for (String query : new String[]{"ozbek", "O‘ZBEK", "Oʻzbek", "ўзбек", "o`zbek"}) {
+        for (String query : new String[]{"ozbek", "O‘ZBEK", "Oʻzbek", "ўзбек", "o`zbek", "Özbek"}) {
             assertEquals("o'zbek", SearchKey.normalize(first(DICTIONARY, query).word));
         }
         assertTrue(first(DICTIONARY, "itobxo").word.contains("itobxo"));
@@ -114,6 +114,34 @@ public class DictionaryRepositoryTest {
         assertEquals(0, repo.count(HISTORY, ""));
         assertNull(repo.getEntry(-1));
         assertFalse(repo.randomEntry().definition.isEmpty());
+    }
+
+    @Test public void completeAliasMatchesKeepTheirRankWhenSavingAndFilteringLists() {
+        List<Entry> mixed = repo.list(DICTIONARY, "ogirlik", 2, 0);
+        assertEquals(2, mixed.size());
+        assertEquals("og‘irlik", mixed.get(0).word);
+        assertEquals("o‘g‘irliq", mixed.get(1).word);
+        for (Entry entry : mixed) {
+            assertEquals(Entry.Match.FOLDED, entry.match);
+            assertEquals(Entry.Match.FOLDED, entry.withFavorite(true).match);
+            repo.setFavorite(entry.id, true);
+            repo.recordVisit(entry.id);
+        }
+        for (Section section : new Section[] {DICTIONARY, FAVORITES, HISTORY}) {
+            for (String query : new String[] {"og‘irlik", "o‘g‘irlik"}) {
+                List<Entry> results = repo.list(section, query, 2, 0);
+                assertEquals(2, results.size());
+                assertEquals(Entry.Match.EXACT, results.get(0).match);
+                assertEquals(Entry.Match.FOLDED, results.get(1).match);
+                assertEquals(mixed.get(query.equals("og‘irlik") ? 0 : 1).id, results.get(0).id);
+                assertTrue(results.get(0).definition.isEmpty());
+            }
+        }
+        assertEquals(Entry.Match.EXACT, first(DICTIONARY, "соғлиқ").match);
+        assertEquals(Entry.Match.FOLDED, first(DICTIONARY, "lugat").match);
+        for (String partial : new String[] {"kitobdo", "itobdo"}) {
+            assertEquals(Entry.Match.NONE, first(DICTIONARY, partial).match);
+        }
     }
 
     @Test public void inflectedWordsOfferRealHeadwordsOnlyAndDoNotCreateVisits() {

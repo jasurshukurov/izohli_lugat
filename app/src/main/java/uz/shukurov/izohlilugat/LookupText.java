@@ -1,5 +1,6 @@
 package uz.shukurov.izohlilugat;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,7 +16,7 @@ final class LookupText {
         if (selected == null) return "";
         int end = Math.min(128, selected.length());
         if (end > 0 && Character.isHighSurrogate(selected.charAt(end - 1))) end--;
-        String text = selected.subSequence(0, end).toString()
+        String text = Normalizer.normalize(selected.subSequence(0, end), Normalizer.Form.NFC)
                 .replaceAll("[\\p{Z}\\p{Cc}\\s]+", " ").trim();
         int first = 0;
         int last = text.length();

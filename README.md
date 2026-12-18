@@ -26,7 +26,9 @@ O‘zbekcha so‘zlarning ma’nosini internetsiz qidiring. **Kitob**, **кит�
 
 ## Lug‘at tarkibi
 
-Ushbu nashrda **32 433 ta lug‘at maqolasi** va **31 670 ta alohida yozilish shakli** bor. Ayrim so‘zlar bir xil yozilsa ham, alohida maqolalarda berilgan. Qidiruv 12 845 ta qo‘shimcha yozilish variantini ham taniydi.
+Ushbu nashrda **32 577 ta lug‘at maqolasi** va **31 708 ta alohida yozilish shakli** bor. Ayrim so‘zlar bir xil yozilsa ham, alohida maqolalarda berilgan. Qidiruv 12 845 ta qo‘shimcha yozilish variantini ham taniydi.
+
+Masalan, **ogirlik** deb yozsangiz, **og‘irlik** va **o‘g‘irlik** so‘zlari ko‘rinadi. Qidiruvda **ş**, **ç**, **ö** va **ğ** harflarini ham ishlatish mumkin.
 
 Ilova “O‘zbekiston milliy ensiklopediyasi” Davlat ilmiy nashriyoti chop etgan “O‘zbek tilining izohli lug‘ati”ning bir qismini va qo‘shimcha izohlarni o‘z ichiga oladi. [Manbalar va tahrirlar](docs/lexicon.md) bo‘limida matn qanday tiklangani va tekshirilgani bayon etilgan. Xato topsangiz, so‘z, tegishli jumla va tuzatish uchun manbani [loyiha sahifasida](https://github.com/jasurshukurov/izohli_lugat/issues) ko‘rsating.
 

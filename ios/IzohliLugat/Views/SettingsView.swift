@@ -60,7 +60,7 @@ struct SettingsView: View {
                         }
                     }
                     .accessibilityIdentifier("settings.privacy")
-                    Text("Lug‘at internetsiz ishlaydi. So‘zlarni lotin yoki kirill yozuvida qidiring.")
+                    Text("Lug‘at internetsiz ishlaydi. Lotin yoki kirill yozuvida qidiring. Masalan, o‘zbek, özbek yoki ўзбек deb yozing.")
                     Text("Izohdagi so‘zni belgilang va uning ma’nosini lug‘atdan qidiring.")
                     Text("Lug‘at so‘zning asosiy shaklini ham taklif qiladi. Masalan, “yozgan” deb qidirsangiz, “yozmoq” so‘zining izohlarini ko‘rasiz.")
                 }

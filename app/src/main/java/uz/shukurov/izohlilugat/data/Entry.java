@@ -2,6 +2,9 @@ package uz.shukurov.izohlilugat.data;
 
 /** A headword is not unique. Use id for navigation, favorites and history. */
 public final class Entry {
+    /** An exact or apostrophe-free match can come from a headword or an alias. */
+    public enum Match { NONE, EXACT, FOLDED }
+
     public final long id;
     public final String word;
     public final String snippet;
@@ -10,21 +13,25 @@ public final class Entry {
     public final boolean favorite;
     /** The unfiltered dictionary has more than one entry with this exact spelling. */
     public final boolean homonym;
+    public final Match match;
 
     public Entry(long id, String word, String snippet, String definition, boolean favorite) {
-        this(id, word, snippet, definition, favorite, false);
+        this(id, word, snippet, definition, favorite, false, Match.NONE);
     }
 
-    Entry(long id, String word, String snippet, String definition, boolean favorite, boolean homonym) {
+    Entry(long id, String word, String snippet, String definition, boolean favorite, boolean homonym,
+          Match match) {
         this.id = id;
         this.word = word;
         this.snippet = snippet;
         this.definition = definition;
         this.favorite = favorite;
         this.homonym = homonym;
+        this.match = match;
     }
 
     public Entry withFavorite(boolean favorite) {
-        return this.favorite == favorite ? this : new Entry(id, word, snippet, definition, favorite, homonym);
+        return this.favorite == favorite ? this
+                : new Entry(id, word, snippet, definition, favorite, homonym, match);
     }
 }

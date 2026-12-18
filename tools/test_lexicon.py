@@ -70,11 +70,16 @@ class EditorialTest(unittest.TestCase):
             ("so‘z", "[a. – til] 1. Bir.\n\n2. Ikki.\n\n2. Ikki."),
             ("so‘z", "So’z va misol."), ("so‘z", "[f. – (misol] So‘z."),
             ("so‘z", "«Yoshlik."), ("so‘z", "»Yoshlik«."),
+            ("so‘z", "So‘z (misol."), ("so‘z", "So‘z misol)."),
+            ("so‘z", "So‘z () misol."), ("so‘z", 'So‘z "misol."'),
+            ("so‘z", "Ma’’no."), ("so‘z", "O‘‘zak."),
         ):
             with self.subTest(word=word, text=text):
                 with self.assertRaises(ValueError):
                     lexicon.validate_entry(3, word, text)
         lexicon.validate_entry(3, "so‘z", "[a. – til] 1. Bir.\n\n2. Ikki.")
+        lexicon.validate_entry(3, "so‘z", "Ma’nolar 1) bir (misol); 2) ikki.")
+        lexicon.validate_entry(3, "so‘z", "Ma’nolar a) bir; b) ikki; v) uch.")
 
     def test_cross_references_need_a_reachable_definition(self):
         links = [(1, "a", "q. b."), (2, "b", "ayn. d.")]
@@ -181,6 +186,9 @@ class BundleTest(unittest.TestCase):
             "lug‘at": "so‘zlarni", "va": "bog‘lash", "gul": "chechak",
             "shovqin": "eshitiladigan", "ustunlik": "Yuqori",
             "may": "beshinchi oy",
+            "pul": "almashuv vositasi", "og‘iz": "Ovqatni chaynash",
+            "rasm": "tasviri", "chipta": "Poyezd", "ism": "Shaxsiy nom",
+            "ma’ramoq": "Qo‘y ma’radi", "tuxum": "Urg‘ochi parranda",
             "o‘nlab": "Sanog‘i", "she’rxon": "yoddan", "o‘qishli": "Ravon",
             "qalay": "Qanday", "to‘p": "koptok", "halp": "Jon halpida",
         }.items():
@@ -191,6 +199,44 @@ class BundleTest(unittest.TestCase):
                 self.assertIn(expected, first)
         self.assertEqual(3, self.db.execute(
             "SELECT count(*) FROM izohli WHERE latin='o‘t'").fetchone()[0])
+
+    def test_recovered_headings_and_homonyms(self):
+        for entry_id, word, fragment in (
+                (40550, "kuymanmoq", "kuymalanmoq"),
+                (40551, "-oq", "keliboq"),
+                (40552, "jayb", "Cho‘ntak, hamyon"),
+                (19301, "pul", "ko‘prik"),
+                (50491, "pul", "mayda pul"),
+                (50492, "pul", "mablag‘")):
+            with self.subTest(entry_id=entry_id):
+                heading, text = self.db.execute(
+                    "SELECT latin, latin_def FROM izohli WHERE id=?", (entry_id,)).fetchone()
+                self.assertEqual(heading, word)
+                self.assertIn(fragment, text)
+        self.assertNotIn("jaybiga", self.db.execute(
+            "SELECT latin_def FROM izohli WHERE id=10895").fetchone()[0])
+
+    def test_examples_follow_their_articles_after_page_reordering(self):
+        rows = dict(self.db.execute(
+            "SELECT latin, latin_def FROM izohli WHERE id IN (20239, 20636, 21119)"))
+        self.assertTrue(rows["qimmatsiramoq"].endswith("paltoni qimmatsirab olmadi."))
+        self.assertIn("Mozorni qirtishlab tozaladi.", rows["qorovul"])
+        self.assertNotIn("quyulmaysiz", rows["qorovul"])
+        self.assertIn("Qartaysangiz ham quyulmaysiz", rows["quyulmoq"])
+        for word, count in (("qorovul", 5), ("quyulmoq", 3)):
+            self.assertEqual([int(m[1]) for m in lexicon._SENSE.finditer(rows[word])],
+                             list(range(1, count + 1)))
+
+    def test_numbers_and_symbols_in_examples(self):
+        for entry_id, fragment in (
+                (15063, "bil + im + li"), (26527, "6 ÷ 3"),
+                (24955, "+6° dan −18°"), (7780, "0,4095 kg"),
+                (29197, "Xolis guvoh 1)"), (25259, "Celsius"),
+                (25289, "C vitamini"), (4822, "\n\n47. ")):
+            with self.subTest(entry_id=entry_id):
+                text, = self.db.execute(
+                    "SELECT latin_def FROM izohli WHERE id=?", (entry_id,)).fetchone()
+                self.assertIn(fragment, text)
 
     def test_references_and_note_formatting(self):
         entries = dict(self.db.execute(
@@ -208,6 +254,7 @@ class BundleTest(unittest.TestCase):
         self.assertIn("echki bo‘lib", entries[337])
         self.assertIn("pichoqsiz. Bepichoq", entries[2957])
         self.assertNotIn("sht Ahmad", entries[12368])
+        self.assertIn("juzlab tikilgan", entries[12368])
         self.assertNotIn("YuZ", entries[29990])
         self.assertTrue(entries[32323].startswith("[a. – oila; xotin] 1. "))
         self.assertEqual([int(m[1]) for m in lexicon._SENSE.finditer(entries[25136])],

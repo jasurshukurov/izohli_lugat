@@ -35,6 +35,7 @@ import static androidx.test.espresso.action.ViewActions.closeSoftKeyboard;
 import static androidx.test.espresso.action.ViewActions.pressImeActionButton;
 import static androidx.test.espresso.action.ViewActions.replaceText;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
+import static androidx.test.espresso.matcher.RootMatchers.isDialog;
 import static androidx.test.espresso.matcher.ViewMatchers.hasDescendant;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayingAtLeast;
@@ -70,7 +71,9 @@ public final class DictionaryUiTest {
             @Override public void perform(UiController ui, View root) {
                 long deadline = SystemClock.uptimeMillis() + 15000;
                 Matcher<View> visible = hasDescendant(allOf(matcher, isDisplayed()));
-                while (!visible.matches(root)) {
+                // A recreated activity can lay out its controls before the window
+                // manager has returned input focus from the old window or IME.
+                while (!root.hasWindowFocus() || !visible.matches(root)) {
                     if (SystemClock.uptimeMillis() > deadline) fail(getDescription());
                     ui.loopMainThreadForAtLeast(32);
                 }
@@ -100,7 +103,7 @@ public final class DictionaryUiTest {
             await(allOf(withId(R.id.find_count), not(withText("0/0")), not(withText(""))));
             activity.recreate();
             await(allOf(withId(R.id.find_input), withText("китоб")));
-            onView(withId(R.id.find_close)).perform(click());
+            onView(withId(R.id.find_close)).perform(closeSoftKeyboard(), click());
             await(allOf(withId(R.id.reader_back), isDisplayingAtLeast(90)));
             onView(withId(R.id.reader_back)).perform(click());
             await(row("kitob"));
@@ -262,13 +265,42 @@ public final class DictionaryUiTest {
         }
     }
 
+    @Test public void keyboardRespectsAliasesAndAmbiguousApostrophePositions() {
+        try (ActivityScenario<MainActivity> ignored = ActivityScenario.launch(MainActivity.class)) {
+            onView(withId(R.id.search_input)).perform(replaceText("ogirlik"), pressImeActionButton());
+            await(row("og‘irlik"));
+            await(row("o‘g‘irliq"));
+            onView(withId(R.id.reader_definition)).check(matches(not(isDisplayed())));
+            onView(withId(R.id.search_input)).perform(replaceText("kitobdo"), pressImeActionButton());
+            await(row("kitobdor"));
+            onView(withId(R.id.reader_definition)).check(matches(not(isDisplayed())));
+            onView(withId(R.id.nav_history)).perform(click());
+            await(withText(R.string.empty_history));
+            onView(withId(R.id.nav_dictionary)).perform(click());
+            onView(withId(R.id.search_input)).perform(replaceText("lugat"), pressImeActionButton());
+            read("lug‘at");
+            onView(withId(R.id.reader_back)).perform(click());
+            await(row("lug‘at"));
+            onView(withId(R.id.search_input)).perform(replaceText("o‘g‘irlik"), pressImeActionButton());
+            read("o‘g‘irliq");
+        }
+    }
+
     @Test public void privacyInformationIsAvailableOfflineWithoutLeavingTheApp() {
         try (ActivityScenario<MainActivity> ignored = ActivityScenario.launch(MainActivity.class)) {
-            onView(allOf(anyOf(withId(R.id.about), withId(R.id.compact_about)), isDisplayed())).perform(click());
-            onView(withText(R.string.privacy_policy)).perform(click());
-            onView(withId(android.R.id.message)).check(matches(withText(R.string.privacy_text)));
-            onView(withText(R.string.open_in_browser)).check(matches(isDisplayed()));
-            onView(withId(android.R.id.button1)).perform(click());
+            // Wait for the first layout, then target each dialog's window explicitly.
+            // The activity stays visible behind it while Android switches focus.
+            await(row("abad"));
+            Matcher<View> about = allOf(anyOf(withId(R.id.about), withId(R.id.compact_about)),
+                    isDisplayingAtLeast(90));
+            await(about);
+            onView(about).perform(click());
+            onView(withId(R.id.about_privacy)).inRoot(isDialog())
+                    .check(matches(withText(R.string.privacy_policy))).perform(click());
+            onView(withId(android.R.id.message)).inRoot(isDialog())
+                    .check(matches(withText(R.string.privacy_text)));
+            onView(withText(R.string.open_in_browser)).inRoot(isDialog()).check(matches(isDisplayed()));
+            onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(click());
             await(withId(R.id.search_input));
         }
     }

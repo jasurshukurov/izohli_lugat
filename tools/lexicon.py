@@ -187,9 +187,28 @@ def _split_headings(raw, entries):
         raw[parent] = (word, text)
 
 
+def _restore_page_order(raw):
+    # The three scanned runs beginning on pages 295, 345 and 395 are
+    # interleaved. Keep the original entry IDs and reattach both fragments.
+    price, guard, thicken = 20239, 21119, 20636
+    price_text, cut1, guard_tail = raw[price][1].partition("\f\n345 o'sha")
+    guard_text, cut2, thicken_tail = raw[guard][1].partition("\f\n395 ur")
+    thicken_text, cut3, footer = raw[thicken][1].partition("\f\n295 5).")
+    if not (cut1 and cut2 and cut3 and not footer.strip()
+            and price_text.rstrip().endswith("qimmatsirab olmadi.")
+            and guard_text.rstrip().endswith("qirtishlab to")
+            and guard_tail.lstrip().startswith("zaladi. Go'riston")
+            and thicken_tail.lstrip().startswith("Ko'nglimda, bola-chaqalik")):
+        raise ValueError("Unexpected page boundaries in the Q section")
+    raw[price] = raw[price][0], price_text.rstrip()
+    raw[guard] = raw[guard][0], guard_text.rstrip() + guard_tail.lstrip()
+    raw[thicken] = raw[thicken][0], thicken_text.rstrip() + " " + thicken_tail.lstrip()
+
+
 def _restore_ocr(raw, restored):
     counts = word_counts(text for _, text in raw.values())
     entries = {}
+    _restore_page_order(raw)
     _split_headings(raw, entries)
     for source, (parent, initials) in _CONTINUATIONS.items():
         word, text = raw[parent]
@@ -313,9 +332,11 @@ def serialize(db, entries):
 _NOTE = re.compile(r"^\[[^\]\n]{1,220}\] (?=\S)")
 _SENSE = re.compile(r"^(?:[a-z‘’]{1,6}\. ){0,4}([1-9]\d?)[.)](?= )", re.M)
 _BAD_LAYOUT = re.compile(
-    r"[\x00-\x09\x0b-\x1f\x7f\ufffd']|\n{3,}|(?<!\n)\n(?!\n)| \n|\n |  |%n|"
+    r"""[\x00-\x09\x0b-\x1f\x7f\ufffd'"]|[‘’]{2}|\(\)|"""
+    r"\n{3,}|(?<!\n)\n(?!\n)| \n|\n |  |%n|"
     r"(?<![oOgG])‘|[oOgG]’|\bY3M|\bYTA\b|O.zbek tilining izohli lu.ati"
 )
+_SUBPOINT = re.compile(r"\b(?:[1-9]\d?|[abvdgej])$")
 
 
 def validate_entry(i, word, text):
@@ -332,6 +353,17 @@ def validate_entry(i, word, text):
         note = _NOTE.match(text)
         if not note or note[0].count("(") != note[0].count(")"):
             raise ValueError(f"Broken opening note at {i}: {word}")
+    if "(" in text or ")" in text:
+        depth = 0
+        for match in re.finditer(r"[()]", text):
+            if match[0] == "(":
+                depth += 1
+            elif depth:
+                depth -= 1
+            elif not _SUBPOINT.search(text, max(0, match.start() - 3), match.start()):
+                raise ValueError(f"Unexpected closing parenthesis at {i}: {word}")
+        if depth:
+            raise ValueError(f"Unclosed parenthesis at {i}: {word}")
     if "«" in text or "»" in text:
         depth = 0
         for mark in re.findall("[«»]", text):

@@ -163,10 +163,11 @@ final class DictionaryModel: ObservableObject {
             submitAfterLoad = true
             return
         }
-        guard let first = result.page.entries.first else { return }
-        let exact = result.page.entries.prefix { SearchKey.normalize($0.word) == key }
-        if exact.count > 1 { notice = .severalMeanings }
-        else if exact.count == 1 || result.page.total == 1 { open(id: first.id) }
+        switch result.page.submission {
+        case .keepResults: return
+        case .chooseMeaning: notice = .severalMeanings
+        case .open(let id): open(id: id)
+        }
     }
 
     func open(id: Int64? = nil) {

@@ -14,6 +14,7 @@ public final class LookupTextTest {
         assertEquals("quyosh", LookupText.selection(" “quyosh.” \n"));
         assertEquals("O‘zbek tili", LookupText.selection("“O‘zbek\u0000\n\u00a0tili!”"));
         assertEquals("Ўзбекистон", LookupText.selection("«Ўзбекистон»"));
+        assertEquals("toğ", LookupText.selection("«tog\u0306»"));
     }
 
     @Test public void trailingUzbekMarksAreRetained() {
@@ -49,6 +50,10 @@ public final class LookupTextTest {
         assertEquals("Koʻngil", text.substring(hits.get(1).start, hits.get(1).end));
         assertEquals("ko‘ngil", text.substring(hits.get(2).start, hits.get(2).end));
         assertEquals(3, LookupText.matches(text, "kongil").size());
+        assertEquals(3, LookupText.matches(text, "köngil").size());
+        String example = "O‘quvchi g‘isht terdi.";
+        LookupText.Hit hit = LookupText.matches(example, "Öquvçi ğişt").get(0);
+        assertEquals("O‘quvchi g‘isht", example.substring(hit.start, hit.end));
     }
 
     @Test public void handlesMultipleSpacesPunctuationAndRepeatedLetters() {

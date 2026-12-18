@@ -40,9 +40,14 @@ struct WordEntry: Identifiable, Hashable, Sendable {
 }
 
 struct WordPage: Sendable {
+    enum Submission: Equatable, Sendable {
+        case keepResults, chooseMeaning, open(Int64)
+    }
+
     let entries: [WordEntry]
     let total: Int
     let suggestions: [WordEntry]
+    var submission = Submission.keepResults
 }
 
 /// Independent of the view lifetime. Calls are serialized off the main actor.
@@ -123,10 +128,18 @@ actor DictionaryStore {
             \(from) \(predicate)
             GROUP BY s.entry_id ORDER BY relevance, sort_key LIMIT ? OFFSET ?
             """
-        let sql = Self.columns + " FROM (\(ranked)) b JOIN book.izohli i ON i.id = b.entry_id ORDER BY b.relevance, b.sort_key"
+        let sql = Self.columns + ", b.relevance FROM (\(ranked)) b JOIN book.izohli i ON i.id = b.entry_id ORDER BY b.relevance, b.sort_key"
         let ranks: [SQLite.Binding] = [.text(normalized), .text(folded), .text(normalized)]
-        let entries = try db.query(sql, ranks + terms + pagination) { WordEntry($0) }
-        return WordPage(entries: entries, total: Int(count), suggestions: [])
+        let rows = try db.query(sql, ranks + terms + pagination) { (entry: WordEntry($0), rank: $0.int(5)) }
+        var page = WordPage(entries: rows.map(\.entry), total: Int(count), suggestions: [])
+        // Return considers exact spellings (0–1) before folded ones (2–3).
+        // The low bit marks an alias, which can hide a second meaning even
+        // when the displayed spelling differs. Prefixes and infixes stay in the list.
+        guard offset == 0, let first = rows.first, count == 1 || rows.count > 1,
+              first.rank < 2 || (first.rank < 4 && !normalized.contains("'")) else { return page }
+        let ambiguous = rows.count > 1 && rows[1].rank / 2 == first.rank / 2
+        page.submission = ambiguous ? .chooseMeaning : .open(first.entry.id)
+        return page
     }
 
     private func alternatives(_ key: String, normalized: String, db: SQLite) throws -> [WordEntry] {

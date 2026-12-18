@@ -4,14 +4,15 @@ import Foundation
 enum SearchKey {
     private static let apostrophes = Set("'`´ʻʼʹʽʾˈ‘’‛′＇ꞌ".unicodeScalars)
     private static let dashes = Set("‐‑‒–—―−".unicodeScalars)
-    private static let vowels = Set("аеёиоуыэюяўaeiou".unicodeScalars)
+    private static let vowels = Set("аеёиоуыэюяўaeiouö".unicodeScalars)
     private static let invisible = Set("\u{AD}\u{200B}\u{200C}\u{200D}\u{2060}\u{FEFF}\u{0307}".unicodeScalars)
-    private static let cyrillic: [Unicode.Scalar: String] = [
+    private static let transliteration: [Unicode.Scalar: String] = [
         "а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "ё": "yo",
         "ж": "j", "з": "z", "и": "i", "й": "y", "к": "k", "л": "l", "м": "m",
         "н": "n", "о": "o", "п": "p", "р": "r", "с": "s", "т": "t", "у": "u",
         "ф": "f", "х": "x", "ч": "ch", "ш": "sh", "щ": "shch", "ы": "i", "э": "e",
-        "ю": "yu", "я": "ya", "ў": "o'", "ғ": "g'", "қ": "q", "ҳ": "h", "ı": "i"
+        "ю": "yu", "я": "ya", "ў": "o'", "ғ": "g'", "қ": "q", "ҳ": "h",
+        "ı": "i", "ş": "sh", "ç": "ch", "ö": "o'", "ğ": "g'"
     ]
 
     static func normalize(_ text: String) -> String {
@@ -42,7 +43,7 @@ enum SearchKey {
             default:
                 if apostrophes.contains(scalar) { result += "'" }
                 else if dashes.contains(scalar) { result += "-" }
-                else if let latin = cyrillic[scalar] { result += latin }
+                else if let latin = transliteration[scalar] { result += latin }
                 else { result.unicodeScalars.append(scalar) }
             }
             previous = dashes.contains(scalar) ? "-" : scalar

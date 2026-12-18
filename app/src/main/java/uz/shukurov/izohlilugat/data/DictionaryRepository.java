@@ -110,7 +110,7 @@ public final class DictionaryRepository {
     }
 
     private Entry find(long id, boolean full) {
-        String columns = SearchPlan.COLUMNS + (full ? ", i.latin_def" : "");
+        String columns = SearchPlan.UNRANKED + (full ? ", i.latin_def" : "");
         try (Cursor cursor = db().rawQuery(columns + SearchPlan.ENTRIES + " WHERE b.entry_id = ?",
                 new String[]{Long.toString(id)})) {
             return cursor.moveToFirst() ? read(cursor) : null;
@@ -136,8 +136,8 @@ public final class DictionaryRepository {
             text = text.substring(0, boundary < 90 ? 139 : boundary) + "…";
         }
         return new Entry(row.getLong(0), row.getString(1), text,
-                row.getColumnCount() > 5 ? row.getString(5) : "", row.getInt(3) != 0,
-                row.getInt(4) != 0);
+                row.getColumnCount() > 6 ? row.getString(6) : "", row.getInt(3) != 0,
+                row.getInt(4) != 0, SearchPlan.match(row.getInt(5)));
     }
 
     /** Close alternatives only. A suggestion is never opened or recorded automatically. */

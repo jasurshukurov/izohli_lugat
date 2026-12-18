@@ -8,7 +8,7 @@ import java.util.Locale;
  * Keep in sync with tools/search_index.py. Display text is never transliterated.
  */
 public final class SearchKey {
-    private static final String VOWELS = "аеёиоуыэюяўaeiou";
+    private static final String VOWELS = "аеёиоуыэюяўaeiouö";
     private static final String APOSTROPHES = "'`´ʻʼʹʽʾˈ‘’‛′＇ꞌ";
     private static final String INVISIBLE = "\u00ad\u200b\u200c\u200d\u2060\ufeff\u0307";
     private static final String DASHES = "‐‑‒–—―−";
@@ -71,7 +71,9 @@ public final class SearchKey {
                             && Character.isLetter(value.charAt(i + 1))) result.append('t');
                     result.append('s');
                     break;
+                case 'ç':
                 case 'ч': result.append("ch"); break;
+                case 'ş':
                 case 'ш': result.append("sh"); break;
                 case 'щ': result.append("shch"); break;
                 case 'ъ':
@@ -86,7 +88,9 @@ public final class SearchKey {
                 case 'э': result.append('e'); break;
                 case 'ю': result.append("yu"); break;
                 case 'я': result.append("ya"); break;
+                case 'ö':
                 case 'ў': result.append("o'"); break;
+                case 'ğ':
                 case 'ғ': result.append("g'"); break;
                 case 'қ': result.append('q'); break;
                 case 'ҳ': result.append('h'); break;

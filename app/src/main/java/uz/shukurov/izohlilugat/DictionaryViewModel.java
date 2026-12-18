@@ -281,7 +281,8 @@ public final class DictionaryViewModel extends AndroidViewModel {
             return;
         }
         Entry second = data.count > 1 ? data.get(1) : null;
-        SearchAction action = SearchAction.forResults(data.query, first, second);
+        SearchAction action = SearchAction.forResults(data.query, first.match,
+                second == null ? Entry.Match.NONE : second.match);
         if (action == SearchAction.CHOOSE_MEANING) message.setValue(R.string.multiple_entries);
         if (action == SearchAction.OPEN) open(first.id);
     }
