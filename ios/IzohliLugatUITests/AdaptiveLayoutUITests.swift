@@ -101,8 +101,9 @@ final class AdaptiveLayoutUITests: XCTestCase {
         let toggle = app.switches["settings.previews"].firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         XCTAssertEqual(toggle.value as? String, "1")
-        // SwiftUI exposes the entire form row as a switch. Aim at its track.
-        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        // SwiftUI can expose both the entire form row and its switch.
+        let track = toggle.switches.firstMatch
+        (track.exists ? track : toggle).tap()
         let inactive = NSPredicate(format: "value == '0'")
         let changed = XCTNSPredicateExpectation(predicate: inactive, object: toggle)
         XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 4), .completed)

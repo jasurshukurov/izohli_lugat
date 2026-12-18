@@ -16,9 +16,9 @@ final class DictionaryUITests: XCTestCase {
         app.descendants(matching: .any)[id].firstMatch
     }
 
-    private func tap(_ id: String, in app: XCUIApplication,
+    private func tap(_ id: String, in scope: XCUIElement,
                      file: StaticString = #filePath, line: UInt = #line) {
-        let control = item(id, in: app)
+        let control = scope.buttons[id].firstMatch
         XCTAssertTrue(control.waitForExistence(timeout: 6), "Missing \(id)", file: file, line: line)
         control.tap()
     }
@@ -56,15 +56,15 @@ final class DictionaryUITests: XCTestCase {
         tap("tab.favorites", in: app)
         XCTAssertTrue(item("word.kitob", in: app).waitForExistence(timeout: 5))
         tap("browse.clearList", in: app)
-        app.alerts.buttons["Bekor qilish"].tap()
+        tap("Bekor qilish", in: app.alerts.firstMatch)
         XCTAssertTrue(item("word.kitob", in: app).exists)
         tap("browse.clearList", in: app)
-        tap("clear.confirm", in: app)
+        tap("clear.confirm", in: app.alerts.firstMatch)
         XCTAssertTrue(item("message.title", in: app).waitForExistence(timeout: 5))
         tap("tab.history", in: app)
         XCTAssertTrue(item("word.kitob", in: app).waitForExistence(timeout: 5))
         tap("browse.clearList", in: app)
-        tap("clear.confirm", in: app)
+        tap("clear.confirm", in: app.alerts.firstMatch)
         XCTAssertTrue(item("message.title", in: app).waitForExistence(timeout: 5))
     }
 
