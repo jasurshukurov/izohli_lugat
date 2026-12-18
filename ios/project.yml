@@ -1,0 +1,74 @@
+name: IzohliLugat
+options:
+  deploymentTarget:
+    iOS: '15.0'
+  developmentLanguage: uz
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+  groupSortPosition: top
+settings:
+  base:
+    SWIFT_VERSION: '5.0'
+    SWIFT_STRICT_CONCURRENCY: complete
+    CURRENT_PROJECT_VERSION: 1
+    MARKETING_VERSION: '1.0'
+    TARGETED_DEVICE_FAMILY: '1,2'
+    GENERATE_INFOPLIST_FILE: YES
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    CLANG_WARN_DOCUMENTATION_COMMENTS: YES
+targets:
+  IzohliLugat:
+    type: application
+    platform: iOS
+    sources:
+      - path: IzohliLugat
+      - path: ../app/src/main/assets/dictionary.sqlite
+        buildPhase: resources
+    dependencies:
+      - sdk: libsqlite3.tbd
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: uz.shukurov.izohlilugat
+        INFOPLIST_KEY_CFBundleDisplayName: Izohli lug‘at
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.reference
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SUPPORTS_MACCATALYST: NO
+        SWIFT_EMIT_LOC_STRINGS: YES
+  IzohliLugatTests:
+    type: bundle.unit-test
+    deploymentTarget: "17.0"
+    platform: iOS
+    sources: [IzohliLugatTests]
+    dependencies:
+      - target: IzohliLugat
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: uz.shukurov.izohlilugat.tests
+  IzohliLugatUITests:
+    type: bundle.ui-testing
+    deploymentTarget: "17.0"
+    platform: iOS
+    sources: [IzohliLugatUITests]
+    dependencies:
+      - target: IzohliLugat
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: uz.shukurov.izohlilugat.uitests
+schemes:
+  IzohliLugat:
+    build:
+      targets:
+        IzohliLugat: all
+    test:
+      gatherCoverageData: true
+      targets:
+        - IzohliLugatTests
+        - IzohliLugatUITests
+    archive:
+      config: Release

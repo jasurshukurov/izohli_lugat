@@ -1,0 +1,153 @@
+import XCTest
+
+@MainActor
+final class AdaptiveLayoutUITests: XCTestCase {
+    private func launch() -> XCUIApplication {
+        continueAfterFailure = false
+        if XCUIDevice.shared.orientation != .portrait { XCUIDevice.shared.orientation = .portrait }
+        let app = XCUIApplication()
+        app.launchEnvironment["IZOHLI_TEST_SESSION"] = UUID().uuidString
+        app.launch()
+        XCTAssertTrue(app.textFields["browse.query"].waitForExistence(timeout: 15))
+        return app
+    }
+
+    private func snapshot(_ name: String) {
+        let image = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        image.name = name
+        image.lifetime = .keepAlways
+        add(image)
+    }
+
+    func testPrivacyInformationOpensInsideSettings() {
+        let app = launch()
+        app.buttons["browse.settings"].tap()
+        let privacy = app.descendants(matching: .any)["settings.privacy"].firstMatch
+        XCTAssertTrue(privacy.waitForExistence(timeout: 5))
+        if !privacy.isHittable { app.swipeUp() }
+        privacy.tap()
+        let title = app.navigationBars["Maxfiylik siyosati"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["privacy.offline"].label.contains("internetsiz"))
+        XCTAssertTrue(app.staticTexts["privacy.local"].label.contains("200"))
+        snapshot("privacy")
+        let sharing = app.staticTexts["privacy.sharing"]
+        if !sharing.exists || !sharing.isHittable { app.swipeUp() }
+        XCTAssertTrue(app.staticTexts["privacy.backup"].label.contains("zaxira"))
+        XCTAssertTrue(sharing.label.contains("ulashish"))
+        title.buttons.firstMatch.tap()
+        XCTAssertTrue(privacy.waitForExistence(timeout: 5))
+    }
+
+    func testSubmittingAHomonymLeavesTheChoiceToTheReader() {
+        let app = launch()
+        let field = app.textFields["browse.query"]
+        field.tap()
+        field.typeText("ot\n")
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 8))
+        XCTAssertTrue(alert.staticTexts["Bir nechta izoh topildi. Keraklisini tanlang."].exists)
+        alert.buttons["Yopish"].tap()
+
+        let entries = app.buttons.matching(identifier: "word.ot")
+        XCTAssertGreaterThanOrEqual(entries.count, 2)
+        XCTAssertNotEqual(entries.element(boundBy: 0).value as? String, entries.element(boundBy: 1).value as? String)
+        XCTAssertFalse(app.buttons["reader.back"].exists)
+        entries.element(boundBy: 1).tap()
+        XCTAssertTrue(app.buttons["reader.back"].waitForExistence(timeout: 5))
+        app.buttons["reader.back"].tap()
+        XCTAssertEqual(field.value as? String, "ot")
+    }
+
+    func testReadingAndSearchingAfterRotation() {
+        let app = launch()
+        let device = XCUIDevice.shared
+        addTeardownBlock {
+            await MainActor.run { XCUIDevice.shared.orientation = .portrait }
+        }
+        let field = app.textFields["browse.query"]
+        field.tap()
+        field.typeText("kitob\n")
+        let back = app.buttons["reader.back"]
+        XCTAssertTrue(back.waitForExistence(timeout: 8))
+        device.orientation = .landscapeLeft
+        let rotated = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hittable == true"), object: app.buttons["reader.find"])
+        XCTAssertEqual(XCTWaiter.wait(for: [rotated], timeout: 5), .completed)
+        snapshot("landscape-reader")
+        for control in ["reader.back", "reader.find", "reader.settings", "reader.copy", "reader.share", "reader.favorite"] {
+            XCTAssertTrue(app.buttons[control].isHittable, control)
+        }
+        app.buttons["reader.find"].tap()
+        let find = app.textFields["find.input"]
+        XCTAssertTrue(find.waitForExistence(timeout: 5))
+        find.tap()
+        find.typeText("kitob")
+        XCTAssertTrue(app.staticTexts["find.count"].label.hasPrefix("1/"))
+        XCTAssertTrue(app.buttons["find.close"].isHittable)
+        snapshot("landscape-find")
+        app.buttons["find.close"].tap()
+        back.tap()
+        XCTAssertEqual(field.value as? String, "kitob")
+        field.tap()
+        XCTAssertTrue(app.buttons["browse.dismissKeyboard"].waitForExistence(timeout: 5))
+        snapshot("landscape-search")
+        app.buttons["browse.dismissKeyboard"].tap()
+        XCTAssertTrue(app.buttons["tab.history"].isHittable)
+    }
+
+    private func useCompactList(in app: XCUIApplication) {
+        app.buttons["browse.settings"].tap()
+        let toggle = app.switches["settings.previews"].firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        XCTAssertEqual(toggle.value as? String, "1")
+        // SwiftUI exposes the entire form row as a switch. Aim at its track.
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        let inactive = NSPredicate(format: "value == '0'")
+        let changed = XCTNSPredicateExpectation(predicate: inactive, object: toggle)
+        XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 4), .completed)
+        app.buttons["settings.close"].tap()
+        XCTAssertTrue(app.buttons["word.a"].waitForExistence(timeout: 5))
+    }
+
+    func testInflectedWordsOfferDistinctMeaningsWithoutOpeningOne() throws {
+        let app = launch()
+        useCompactList(in: app)
+        let shortHeight = app.buttons["word.a"].frame.height
+        let field = app.textFields["browse.query"]
+        field.tap()
+        field.typeText("yozgan\n")
+        let options = app.buttons.matching(identifier: "word.yozmoq")
+        XCTAssertTrue(options.firstMatch.waitForExistence(timeout: 8))
+        XCTAssertFalse(app.buttons["reader.back"].exists)
+        XCTAssertEqual(app.staticTexts["browse.count"].label, "O‘xshash so‘zlar")
+        XCTAssertEqual(options.count, 3)
+        let definitions = options.allElementsBoundByIndex.compactMap { $0.value as? String }
+        XCTAssertEqual(Set(definitions).count, 3)
+        let chosen = try XCTUnwrap(definitions.dropFirst().first)
+        XCTAssertGreaterThan(options.firstMatch.frame.height, shortHeight)
+        snapshot("root-suggestions")
+        app.buttons.matching(identifier: "bookmark.yozmoq").element(boundBy: 1).tap()
+        app.buttons["tab.favorites"].tap()
+        let saved = app.buttons.matching(identifier: "word.yozmoq")
+        XCTAssertTrue(saved.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(saved.count, 1)
+        XCTAssertEqual(saved.firstMatch.value as? String, chosen)
+    }
+
+    func testCompactListPersistsWithoutHidingBookmarks() {
+        let app = launch()
+        let word = app.buttons["word.a"]
+        XCTAssertTrue(word.waitForExistence(timeout: 8))
+        let initialHeight = app.tables["browse.results"].cells.firstMatch.frame.height
+        useCompactList(in: app)
+        XCTAssertTrue(word.waitForExistence(timeout: 5))
+        XCTAssertLessThan(app.tables["browse.results"].cells.firstMatch.frame.height, initialHeight)
+        XCTAssertTrue(app.buttons["bookmark.a"].isHittable)
+        snapshot("compact-list")
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(word.waitForExistence(timeout: 10))
+        XCTAssertLessThan(app.tables["browse.results"].cells.firstMatch.frame.height, initialHeight)
+    }
+}

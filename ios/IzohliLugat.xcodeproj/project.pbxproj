@@ -1,0 +1,687 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		06130F26EFA9D28838EE523B /* ReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56D2FB443F99F27EF94F1C91 /* ReaderView.swift */; };
+		0E9207CEE3D23225571E0293 /* IzohliLugatApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD74209201AC6BE3B40DAD3F /* IzohliLugatApp.swift */; };
+		160D249C673D4DD3D0768D02 /* Spelling.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6369D14DAE9B5711408CE1DF /* Spelling.swift */; };
+		21DAF9B3D0BC1B15D48ED035 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = CE169F12FFEA217C93A95E4B /* PrivacyInfo.xcprivacy */; };
+		23F358C14034706AFCCA9933 /* DefinitionText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F207D586AD876DC7987E07E /* DefinitionText.swift */; };
+		24E84C36578621C0713A42E4 /* ReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD8B80951CF966EC71DD5FA2 /* ReaderTests.swift */; };
+		385C2E7EFEA3AF0F649A7D08 /* SQLite.swift in Sources */ = {isa = PBXBuildFile; fileRef = 926199AC5E2EB9D1048FF833 /* SQLite.swift */; };
+		40755943DCFBAA1D0A81406E /* TextMatches.swift in Sources */ = {isa = PBXBuildFile; fileRef = D19D185F789188345BB543C0 /* TextMatches.swift */; };
+		4A7CC2F2E92EA7B6FF19C85D /* DictionaryUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40BD8C43C2F9D941F23A07BF /* DictionaryUITests.swift */; };
+		7EBC4BCD2816EAB30DF34D47 /* WordList.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB560415F41656298117A002 /* WordList.swift */; };
+		806E740BD96F9DB696454F27 /* DictionaryModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C9F0EE3681FEA7EB3A7F632 /* DictionaryModel.swift */; };
+		8BA9B6EE4C9F4D9C39C15A90 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8D330F8118F20AFC75BB12F /* SettingsView.swift */; };
+		9725EF91C08C33CCD384D378 /* DictionaryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45F7E50CA20C6CC34D93E80B /* DictionaryStore.swift */; };
+		A9F16F8D33801702079EBB8D /* DictionaryStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 815B19D06F92C4C4604CF9A2 /* DictionaryStoreTests.swift */; };
+		B6DFC42CD78B5C9D6C086339 /* SearchKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B91ABDEABA88DEB9364B68E /* SearchKey.swift */; };
+		BCFAFB45788EAED22C0E9D51 /* DefinitionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E9029097A577B8DAC59711C /* DefinitionView.swift */; };
+		CB595F89C82AD343086F647D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13F58B604C6D2B9A729B5F97 /* Assets.xcassets */; };
+		CD6C6D3CA53D80818634C681 /* libsqlite3.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 071FE982B6BBA1F48D23FA64 /* libsqlite3.tbd */; };
+		D9D9E5CB4C8BB7B071E8C36F /* AdaptiveLayoutUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6C564E0BA7FED65423F926A /* AdaptiveLayoutUITests.swift */; };
+		EDA991B0DC7F052AF1C8CDCE /* dictionary.sqlite in Resources */ = {isa = PBXBuildFile; fileRef = C19B3A827C1B1507C2CB3C6A /* dictionary.sqlite */; };
+		F2D3B76D52975589AC1190FD /* Style.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15BEC3762FAAC6C615A290C8 /* Style.swift */; };
+		F5B6002DF749EE6D3229126A /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CCE50D47C3301621E025066 /* LibraryView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		2B805B7AAA132063D9572FFA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F04388B0E596A750B8D4BBA8 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = EF0A5E230E684A548015A725;
+			remoteInfo = IzohliLugat;
+		};
+		45C12B65ACA9934FD4F28E3B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F04388B0E596A750B8D4BBA8 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = EF0A5E230E684A548015A725;
+			remoteInfo = IzohliLugat;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		071FE982B6BBA1F48D23FA64 /* libsqlite3.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libsqlite3.tbd; path = usr/lib/libsqlite3.tbd; sourceTree = SDKROOT; };
+		0F207D586AD876DC7987E07E /* DefinitionText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DefinitionText.swift; sourceTree = "<group>"; };
+		13F58B604C6D2B9A729B5F97 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		15BEC3762FAAC6C615A290C8 /* Style.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Style.swift; sourceTree = "<group>"; };
+		36A5E55267B80133EBACEA40 /* IzohliLugat.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = IzohliLugat.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		40BD8C43C2F9D941F23A07BF /* DictionaryUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictionaryUITests.swift; sourceTree = "<group>"; };
+		45F7E50CA20C6CC34D93E80B /* DictionaryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictionaryStore.swift; sourceTree = "<group>"; };
+		4B91ABDEABA88DEB9364B68E /* SearchKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchKey.swift; sourceTree = "<group>"; };
+		56D2FB443F99F27EF94F1C91 /* ReaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderView.swift; sourceTree = "<group>"; };
+		5E9029097A577B8DAC59711C /* DefinitionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DefinitionView.swift; sourceTree = "<group>"; };
+		6369D14DAE9B5711408CE1DF /* Spelling.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Spelling.swift; sourceTree = "<group>"; };
+		815B19D06F92C4C4604CF9A2 /* DictionaryStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictionaryStoreTests.swift; sourceTree = "<group>"; };
+		926199AC5E2EB9D1048FF833 /* SQLite.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SQLite.swift; sourceTree = "<group>"; };
+		9C9F0EE3681FEA7EB3A7F632 /* DictionaryModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictionaryModel.swift; sourceTree = "<group>"; };
+		9CCE50D47C3301621E025066 /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
+		9F864C8F220A64EB9FCA9EF1 /* IzohliLugatUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = IzohliLugatUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A0DDB5721CC0F8A261E110F3 /* IzohliLugatTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = IzohliLugatTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		B8D330F8118F20AFC75BB12F /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		C19B3A827C1B1507C2CB3C6A /* dictionary.sqlite */ = {isa = PBXFileReference; lastKnownFileType = file; path = dictionary.sqlite; sourceTree = "<group>"; };
+		CD8B80951CF966EC71DD5FA2 /* ReaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderTests.swift; sourceTree = "<group>"; };
+		CE169F12FFEA217C93A95E4B /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		D19D185F789188345BB543C0 /* TextMatches.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextMatches.swift; sourceTree = "<group>"; };
+		DD74209201AC6BE3B40DAD3F /* IzohliLugatApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IzohliLugatApp.swift; sourceTree = "<group>"; };
+		E6C564E0BA7FED65423F926A /* AdaptiveLayoutUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveLayoutUITests.swift; sourceTree = "<group>"; };
+		EB560415F41656298117A002 /* WordList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordList.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		8283AF5A60B7CDDACEEBF6C7 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CD6C6D3CA53D80818634C681 /* libsqlite3.tbd in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		05F594247E87B31500AA9483 = {
+			isa = PBXGroup;
+			children = (
+				DF2807740DE53B099A5A5371 /* izohli_lugat */,
+				547246F9326B59BD900061EF /* IzohliLugat */,
+				32D28F852568FBD9CBBE204E /* IzohliLugatTests */,
+				ECA3096F6732C3B907DF4581 /* IzohliLugatUITests */,
+				B08BC0DE5610C7957ECDCA41 /* Frameworks */,
+				78EB20D2DA72FEE3592C6ED1 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		1AC16171A3B999F44EF194B6 /* assets */ = {
+			isa = PBXGroup;
+			children = (
+				C19B3A827C1B1507C2CB3C6A /* dictionary.sqlite */,
+			);
+			path = assets;
+			sourceTree = "<group>";
+		};
+		32D28F852568FBD9CBBE204E /* IzohliLugatTests */ = {
+			isa = PBXGroup;
+			children = (
+				815B19D06F92C4C4604CF9A2 /* DictionaryStoreTests.swift */,
+				CD8B80951CF966EC71DD5FA2 /* ReaderTests.swift */,
+			);
+			path = IzohliLugatTests;
+			sourceTree = "<group>";
+		};
+		547246F9326B59BD900061EF /* IzohliLugat */ = {
+			isa = PBXGroup;
+			children = (
+				9E69EE39BFE5917E49E5A238 /* App */,
+				AA3488CDB15D6E760D425C57 /* Data */,
+				D7AF14FDCFA5A846EF05038B /* Views */,
+				13F58B604C6D2B9A729B5F97 /* Assets.xcassets */,
+				CE169F12FFEA217C93A95E4B /* PrivacyInfo.xcprivacy */,
+			);
+			path = IzohliLugat;
+			sourceTree = "<group>";
+		};
+		61E1825FD18306B485732215 /* main */ = {
+			isa = PBXGroup;
+			children = (
+				1AC16171A3B999F44EF194B6 /* assets */,
+			);
+			path = main;
+			sourceTree = "<group>";
+		};
+		78EB20D2DA72FEE3592C6ED1 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				36A5E55267B80133EBACEA40 /* IzohliLugat.app */,
+				A0DDB5721CC0F8A261E110F3 /* IzohliLugatTests.xctest */,
+				9F864C8F220A64EB9FCA9EF1 /* IzohliLugatUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		8EE6E6DBADB6B4FDD1A60472 /* src */ = {
+			isa = PBXGroup;
+			children = (
+				61E1825FD18306B485732215 /* main */,
+			);
+			path = src;
+			sourceTree = "<group>";
+		};
+		9E69EE39BFE5917E49E5A238 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				9C9F0EE3681FEA7EB3A7F632 /* DictionaryModel.swift */,
+				DD74209201AC6BE3B40DAD3F /* IzohliLugatApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		AA3488CDB15D6E760D425C57 /* Data */ = {
+			isa = PBXGroup;
+			children = (
+				45F7E50CA20C6CC34D93E80B /* DictionaryStore.swift */,
+				4B91ABDEABA88DEB9364B68E /* SearchKey.swift */,
+				6369D14DAE9B5711408CE1DF /* Spelling.swift */,
+				926199AC5E2EB9D1048FF833 /* SQLite.swift */,
+			);
+			path = Data;
+			sourceTree = "<group>";
+		};
+		B08BC0DE5610C7957ECDCA41 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				071FE982B6BBA1F48D23FA64 /* libsqlite3.tbd */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		D7AF14FDCFA5A846EF05038B /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				0F207D586AD876DC7987E07E /* DefinitionText.swift */,
+				5E9029097A577B8DAC59711C /* DefinitionView.swift */,
+				9CCE50D47C3301621E025066 /* LibraryView.swift */,
+				56D2FB443F99F27EF94F1C91 /* ReaderView.swift */,
+				B8D330F8118F20AFC75BB12F /* SettingsView.swift */,
+				15BEC3762FAAC6C615A290C8 /* Style.swift */,
+				D19D185F789188345BB543C0 /* TextMatches.swift */,
+				EB560415F41656298117A002 /* WordList.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		DA3B2680CA8AA26AC040CE29 /* app */ = {
+			isa = PBXGroup;
+			children = (
+				8EE6E6DBADB6B4FDD1A60472 /* src */,
+			);
+			path = app;
+			sourceTree = "<group>";
+		};
+		DF2807740DE53B099A5A5371 /* izohli_lugat */ = {
+			isa = PBXGroup;
+			children = (
+				DA3B2680CA8AA26AC040CE29 /* app */,
+			);
+			name = izohli_lugat;
+			path = ..;
+			sourceTree = "<group>";
+		};
+		ECA3096F6732C3B907DF4581 /* IzohliLugatUITests */ = {
+			isa = PBXGroup;
+			children = (
+				E6C564E0BA7FED65423F926A /* AdaptiveLayoutUITests.swift */,
+				40BD8C43C2F9D941F23A07BF /* DictionaryUITests.swift */,
+			);
+			path = IzohliLugatUITests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		BF2DB1FA37D405B1ACD46791 /* IzohliLugatTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 02035E2E7626454478BAD15B /* Build configuration list for PBXNativeTarget "IzohliLugatTests" */;
+			buildPhases = (
+				D42D1E9383C083E354CC1CCC /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				811EF9968746918F2F8D2D83 /* PBXTargetDependency */,
+			);
+			name = IzohliLugatTests;
+			packageProductDependencies = (
+			);
+			productName = IzohliLugatTests;
+			productReference = A0DDB5721CC0F8A261E110F3 /* IzohliLugatTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		EBC56871EF9ADC23C5C207F6 /* IzohliLugatUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E2C52D8E05298BE6448A28F2 /* Build configuration list for PBXNativeTarget "IzohliLugatUITests" */;
+			buildPhases = (
+				67613A3E0D8C7588609C3742 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				CD6777014044F9CB74438EB8 /* PBXTargetDependency */,
+			);
+			name = IzohliLugatUITests;
+			packageProductDependencies = (
+			);
+			productName = IzohliLugatUITests;
+			productReference = 9F864C8F220A64EB9FCA9EF1 /* IzohliLugatUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		EF0A5E230E684A548015A725 /* IzohliLugat */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4202CE831DAD3912609BF2BA /* Build configuration list for PBXNativeTarget "IzohliLugat" */;
+			buildPhases = (
+				EC9EB84266931B5103378B3A /* Sources */,
+				F6BA98614D8350B46438FE1C /* Resources */,
+				8283AF5A60B7CDDACEEBF6C7 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = IzohliLugat;
+			packageProductDependencies = (
+			);
+			productName = IzohliLugat;
+			productReference = 36A5E55267B80133EBACEA40 /* IzohliLugat.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		F04388B0E596A750B8D4BBA8 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					BF2DB1FA37D405B1ACD46791 = {
+						ProvisioningStyle = Automatic;
+					};
+					EBC56871EF9ADC23C5C207F6 = {
+						ProvisioningStyle = Automatic;
+						TestTargetID = EF0A5E230E684A548015A725;
+					};
+					EF0A5E230E684A548015A725 = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 1CF3A919D2F8C7841181D114 /* Build configuration list for PBXProject "IzohliLugat" */;
+			developmentRegion = uz;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				uz,
+			);
+			mainGroup = 05F594247E87B31500AA9483;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 78EB20D2DA72FEE3592C6ED1 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				EF0A5E230E684A548015A725 /* IzohliLugat */,
+				BF2DB1FA37D405B1ACD46791 /* IzohliLugatTests */,
+				EBC56871EF9ADC23C5C207F6 /* IzohliLugatUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		F6BA98614D8350B46438FE1C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CB595F89C82AD343086F647D /* Assets.xcassets in Resources */,
+				21DAF9B3D0BC1B15D48ED035 /* PrivacyInfo.xcprivacy in Resources */,
+				EDA991B0DC7F052AF1C8CDCE /* dictionary.sqlite in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		67613A3E0D8C7588609C3742 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D9D9E5CB4C8BB7B071E8C36F /* AdaptiveLayoutUITests.swift in Sources */,
+				4A7CC2F2E92EA7B6FF19C85D /* DictionaryUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D42D1E9383C083E354CC1CCC /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A9F16F8D33801702079EBB8D /* DictionaryStoreTests.swift in Sources */,
+				24E84C36578621C0713A42E4 /* ReaderTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EC9EB84266931B5103378B3A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				23F358C14034706AFCCA9933 /* DefinitionText.swift in Sources */,
+				BCFAFB45788EAED22C0E9D51 /* DefinitionView.swift in Sources */,
+				806E740BD96F9DB696454F27 /* DictionaryModel.swift in Sources */,
+				9725EF91C08C33CCD384D378 /* DictionaryStore.swift in Sources */,
+				0E9207CEE3D23225571E0293 /* IzohliLugatApp.swift in Sources */,
+				F5B6002DF749EE6D3229126A /* LibraryView.swift in Sources */,
+				06130F26EFA9D28838EE523B /* ReaderView.swift in Sources */,
+				385C2E7EFEA3AF0F649A7D08 /* SQLite.swift in Sources */,
+				B6DFC42CD78B5C9D6C086339 /* SearchKey.swift in Sources */,
+				8BA9B6EE4C9F4D9C39C15A90 /* SettingsView.swift in Sources */,
+				160D249C673D4DD3D0768D02 /* Spelling.swift in Sources */,
+				F2D3B76D52975589AC1190FD /* Style.swift in Sources */,
+				40755943DCFBAA1D0A81406E /* TextMatches.swift in Sources */,
+				7EBC4BCD2816EAB30DF34D47 /* WordList.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		811EF9968746918F2F8D2D83 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = EF0A5E230E684A548015A725 /* IzohliLugat */;
+			targetProxy = 2B805B7AAA132063D9572FFA /* PBXContainerItemProxy */;
+		};
+		CD6777014044F9CB74438EB8 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = EF0A5E230E684A548015A725 /* IzohliLugat */;
+			targetProxy = 45C12B65ACA9934FD4F28E3B /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		20FC83850CF94D7B23845410 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_KEY_CFBundleDisplayName = "Izohli lug‘at";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.reference";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = uz.shukurov.izohlilugat;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		2E89DCDF8488C8F30F3D8697 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = uz.shukurov.izohlilugat.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/IzohliLugat.app/IzohliLugat";
+			};
+			name = Release;
+		};
+		3BA70620DA0444B8AD43ACFD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_KEY_CFBundleDisplayName = "Izohli lug‘at";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.reference";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = uz.shukurov.izohlilugat;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		781C04E7BD63D24C55AFC8EA /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		81FFA61C53AB6734A4640072 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = uz.shukurov.izohlilugat.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/IzohliLugat.app/IzohliLugat";
+			};
+			name = Debug;
+		};
+		C9C178BC0C48EFF3F49997D0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = uz.shukurov.izohlilugat.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = IzohliLugat;
+			};
+			name = Debug;
+		};
+		DBC178D0FED2A958CBBBD359 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		F615A58E5229D5E3C8D1FD51 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = uz.shukurov.izohlilugat.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = IzohliLugat;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		02035E2E7626454478BAD15B /* Build configuration list for PBXNativeTarget "IzohliLugatTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				81FFA61C53AB6734A4640072 /* Debug */,
+				2E89DCDF8488C8F30F3D8697 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		1CF3A919D2F8C7841181D114 /* Build configuration list for PBXProject "IzohliLugat" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				781C04E7BD63D24C55AFC8EA /* Debug */,
+				DBC178D0FED2A958CBBBD359 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		4202CE831DAD3912609BF2BA /* Build configuration list for PBXNativeTarget "IzohliLugat" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				20FC83850CF94D7B23845410 /* Debug */,
+				3BA70620DA0444B8AD43ACFD /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		E2C52D8E05298BE6448A28F2 /* Build configuration list for PBXNativeTarget "IzohliLugatUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C9C178BC0C48EFF3F49997D0 /* Debug */,
+				F615A58E5229D5E3C8D1FD51 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = F04388B0E596A750B8D4BBA8 /* Project object */;
+}
