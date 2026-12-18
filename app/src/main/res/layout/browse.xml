@@ -98,6 +98,13 @@
                     android:contentDescription="@string/about"
                     android:visibility="gone"
                     app:srcCompat="@drawable/ic_info" />
+
+                <ImageButton
+                    android:id="@+id/compact_menu"
+                    style="@style/IconButton"
+                    android:contentDescription="@string/compact_menu"
+                    android:visibility="gone"
+                    app:srcCompat="@drawable/ic_more" />
             </LinearLayout>
         </LinearLayout>
     </FrameLayout>
@@ -120,8 +127,13 @@
             android:layout_weight="1"
             android:accessibilityLiveRegion="polite"
             android:fontFamily="sans-serif-medium"
+            android:maxLines="2"
             android:textColor="@color/secondary"
-            android:textSize="14sp" />
+            android:textSize="14sp"
+            app:autoSizeMaxTextSize="14sp"
+            app:autoSizeMinTextSize="8sp"
+            app:autoSizeStepGranularity="1sp"
+            app:autoSizeTextType="uniform" />
 
         <Button
             android:id="@+id/alphabet"

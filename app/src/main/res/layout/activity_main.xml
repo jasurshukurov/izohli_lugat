@@ -15,7 +15,7 @@
 
     <!-- Disable the unbounded baseline probe on Android 5. Otherwise a weighted pane
          measures its RecyclerView as tall enough to display the entire dictionary. -->
-    <LinearLayout
+    <uz.shukurov.izohlilugat.PaneLayout
         android:id="@+id/content"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -44,6 +44,6 @@
             android:layout_weight="1"
             android:visibility="gone" />
 
-    </LinearLayout>
+    </uz.shukurov.izohlilugat.PaneLayout>
 
 </FrameLayout>

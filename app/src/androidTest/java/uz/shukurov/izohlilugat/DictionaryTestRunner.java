@@ -2,6 +2,7 @@ package uz.shukurov.izohlilugat;
 
 import android.app.Application;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.database.DatabaseErrorHandler;
 import android.database.sqlite.SQLiteDatabase;
 
@@ -17,6 +18,10 @@ public final class DictionaryTestRunner extends AndroidJUnitRunner {
     }
 
     public static final class TestApplication extends Application {
+        @Override public SharedPreferences getSharedPreferences(String name, int mode) {
+            return super.getSharedPreferences("MyPref".equals(name) ? "ui-test-MyPref" : name, mode);
+        }
+
         @Override public File getDatabasePath(String name) {
             return super.getDatabasePath("ui-test-" + name);
         }

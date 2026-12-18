@@ -43,6 +43,7 @@ final class DefinitionText {
             stop = start + 95;
             if (Character.isHighSurrogate(text.charAt(stop - 1))) stop--;
         }
-        return text.substring(start, stop) + "…";
+        String prefix = text.substring(start, stop);
+        return prefix.endsWith("…") ? prefix : prefix + "…";
     }
 }

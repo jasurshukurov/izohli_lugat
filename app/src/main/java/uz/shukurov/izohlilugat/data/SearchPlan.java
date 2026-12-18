@@ -14,12 +14,13 @@ final class SearchPlan {
             + " WHERE n.position IN (b.position - 1, b.position + 1) AND other.latin = i.latin)";
     static final String UNRANKED = COLUMNS + ", -1 AS relevance";
     static final String ENTRIES = " FROM book.browse b JOIN book.izohli i ON i.id = b.entry_id";
+    // An exact expression can be many paragraphs into the parent word. The
+    // same one-based SQLite offset is used by the preview and full reader.
+    static final String PHRASE = "(SELECT p.preview FROM book.phrase p"
+            + " WHERE p.folded = ? AND p.entry_id = b.entry_id)";
 
     private static final String PREFIX = " WHERE s.folded >= ? AND s.folded < ?";
     private static final String CONTAINS = " WHERE instr(s.folded, ?) > 0";
-    private static final String RANK = "min((CASE WHEN s.normalized = ? THEN 0"
-            + " WHEN s.folded = ? THEN 2 WHEN instr(s.normalized, ?) = 1 THEN 4 ELSE 6 END)"
-            + " + (1 - s.canonical))";
 
     // The low bit only breaks ties between a headword and an alias. Both
     // count when deciding whether Return can open an unambiguous meaning.
@@ -34,11 +35,13 @@ final class SearchPlan {
     final int count;
     private final String folded;
     private final boolean substring;
+    private final String infinitive;
 
     SearchPlan(SQLiteDatabase db, Section section, String normalized) {
         this.section = section;
         this.normalized = normalized;
         folded = normalized.replace("'", "");
+        String verb = null;
         if (normalized.isEmpty()) {
             count = (int) DatabaseUtils.longForQuery(db,
                     "SELECT count(*) FROM book.browse b" + joinSection("b"), null);
@@ -53,9 +56,37 @@ final class SearchPlan {
             int prefixes = (int) DatabaseUtils.longForQuery(db, sql + PREFIX,
                     new String[]{folded, folded + '\uffff'});
             substring = prefixes == 0 && folded.length() >= 2;
-            count = substring ? (int) DatabaseUtils.longForQuery(db, sql + CONTAINS,
+            int hits = substring ? (int) DatabaseUtils.longForQuery(db, sql + CONTAINS,
                     new String[]{folded}) : prefixes;
+
+            // Keep exact headwords, aliases and true prefixes first. When only an
+            // infix (aytaman in qaytaman) or folded spelling matches, show all
+            // verified senses of the verb before the original list.
+            if (hits > 0 && section == Section.DICTIONARY) {
+                verb = Spelling.presentInfinitive(normalized);
+                if (verb != null && !substring && DatabaseUtils.longForQuery(db,
+                        "SELECT EXISTS(SELECT 1 FROM book.search s" + PREFIX
+                                + " AND instr(s.normalized, ?) = 1)",
+                        new String[]{folded, folded + '\uffff', normalized}) != 0) {
+                    verb = null;
+                }
+            }
+            count = verb == null ? hits : (int) DatabaseUtils.longForQuery(db,
+                    "SELECT count(DISTINCT s.entry_id)" + combinedSource(), combinedTerms(verb));
         }
+        infinitive = verb;
+    }
+
+    private String combinedSource() {
+        return " FROM (SELECT s.*, 0 AS inferred FROM book.search s" + (substring ? CONTAINS : PREFIX)
+                + " UNION ALL SELECT s.*, 1 AS inferred FROM book.search s"
+                + " WHERE s.folded = ? AND s.normalized = ? AND s.canonical = 1) s";
+    }
+
+    private String[] combinedTerms(String verb) {
+        String plain = verb.replace("'", "");
+        return substring ? new String[]{folded, plain, verb}
+                : new String[]{folded, folded + '\uffff', plain, verb};
     }
 
     private String joinSection(String alias) {
@@ -83,16 +114,31 @@ final class SearchPlan {
         // Group aliases before pagination. Rank exact spellings ahead of folded and prefix
         // matches, then break ties by alphabet or list recency. Only fetch this page's text.
         String order = section == Section.DICTIONARY ? "b.position" : "m.seq DESC";
-        String sql = COLUMNS + ", b.relevance FROM (SELECT b.entry_id, b.preview, b.position, "
+        // The synthetic rank -1 is never an exact match for keyboard submission.
+        String inferredRank = infinitive == null ? "" : " WHEN s.inferred = 1 THEN -1";
+        boolean expression = folded.indexOf(' ') >= 0 && !substring;
+        String preview = expression ? "coalesce(" + PHRASE + ", b.preview)" : "b.preview";
+        String sql = COLUMNS + ", b.relevance FROM (SELECT b.entry_id, " + preview + " AS preview, b.position, "
                 + (section == Section.DICTIONARY ? "b.position" : "-m.seq") + " AS sort_key, "
-                + RANK + " AS relevance FROM book.search s"
+                + "min((CASE" + inferredRank + " WHEN s.normalized = ? THEN 0"
+                + " WHEN s.folded = ? THEN 2 WHEN instr(s.normalized, ?) = 1 THEN 4 ELSE 6 END)"
+                + " + (1 - s.canonical)) AS relevance"
+                + (infinitive == null ? " FROM book.search s" : combinedSource())
                 + " JOIN book.browse b ON b.entry_id = s.entry_id" + joinSection("s")
-                + (substring ? CONTAINS : PREFIX)
+                + (infinitive != null ? "" : substring ? CONTAINS : PREFIX)
                 + " GROUP BY s.entry_id ORDER BY relevance, " + order + " LIMIT ? OFFSET ?) b"
                 + " JOIN book.izohli i ON i.id = b.entry_id ORDER BY b.relevance, b.sort_key";
-        String[] args = substring
-                ? new String[]{normalized, folded, normalized, folded, take, skip}
-                : new String[]{normalized, folded, normalized, folded, folded + '\uffff', take, skip};
+        String[] terms = infinitive != null ? combinedTerms(infinitive) : substring
+                ? new String[]{folded} : new String[]{folded, folded + '\uffff'};
+        String[] args = new String[terms.length + (expression ? 6 : 5)];
+        int index = 0;
+        if (expression) args[index++] = folded;
+        args[index++] = normalized;
+        args[index++] = folded;
+        args[index++] = normalized;
+        System.arraycopy(terms, 0, args, index, terms.length);
+        args[args.length - 2] = take;
+        args[args.length - 1] = skip;
         return db.rawQuery(sql, args);
     }
 }

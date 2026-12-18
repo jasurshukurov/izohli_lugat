@@ -1,5 +1,9 @@
 <resources>
-    <dimen name="gutter">20dp</dimen>
+    <!-- Narrow split windows need room for a field alongside three 48 dp buttons. -->
+    <dimen name="gutter">8dp</dimen>
+    <dimen name="find_padding">4dp</dimen>
+    <dimen name="find_count_width">44dp</dimen>
+    <integer name="find_count_lines">2</integer>
     <dimen name="reader_gutter">24dp</dimen>
     <dimen name="icon_target">48dp</dimen>
 </resources>

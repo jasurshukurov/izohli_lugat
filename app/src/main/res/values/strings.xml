@@ -7,8 +7,11 @@
     <string name="nav_dictionary">Lug‘at</string>
     <string name="nav_favorites">Saqlangan</string>
     <string name="nav_history">Tarix</string>
+    <string name="compact_menu">Bo‘limlar va amallar</string>
+    <string name="section_count">%1$s · %2$s</string>
     <string name="search_hint">Lotin yoki kirillda qidiring</string>
     <string name="short_search_hint">So‘z qidiring</string>
+    <string name="search_action">Izlash</string>
     <string name="search_favorites_hint">Saqlanganlardan qidiring</string>
     <string name="search_history_hint">Tarixdan qidiring</string>
     <string name="clear_query">Qidiruvni tozalash</string>
@@ -32,6 +35,9 @@
     <string name="back">Orqaga</string>
     <string name="loading">Yuklanmoqda…</string>
     <string name="load_failed">Lug‘atni ochib bo‘lmadi</string>
+    <string name="library_failed">Xatcho‘plar va tarixni ochib bo‘lmadi</string>
+    <string name="library_unavailable">Xatcho‘plar va tarix hozircha ishlamaydi. Qayta urinish uchun “Saqlangan” yoki “Tarix” bo‘limini oching.</string>
+    <string name="library_failed_hint">Lug‘atni o‘qishingiz mumkin. Xatcho‘plar va tarix uchun qurilmada bo‘sh joy borligini tekshirib, qayta urinib ko‘ring.</string>
     <string name="load_failed_hint">Qurilmada bo‘sh joy borligini tekshirib, qayta urinib ko‘ring.</string>
     <string name="save_failed">O‘zgarishlarni saqlab bo‘lmadi. Qayta urinib ko‘ring.</string>
     <string name="not_found">So‘z topilmadi</string>
@@ -46,6 +52,7 @@
     <string name="empty_history_hint">Yaqinda ko‘rgan so‘zlaringiz shu yerda ko‘rinadi.</string>
     <string name="multiple_entries">Bir nechta izoh topildi. Keraklisini tanlang.</string>
     <string name="save_word">“%1$s” so‘zini saqlash</string>
+    <string name="toggle_bookmark">Xatcho‘p qo‘yish yoki olib tashlash</string>
     <string name="unsave_word">“%1$s” so‘zini saqlanganlardan olib tashlash</string>
     <string name="remove_history">“%1$s” so‘zini tarixdan o‘chirish</string>
     <string name="action_with_meaning">%1$s. %2$s</string>
@@ -71,6 +78,8 @@
     <string name="next_match">Keyingi natija</string>
     <string name="previous_match">Oldingi natija</string>
     <string name="match_position">%1$d/%2$d</string>
+    <string name="stacked_match_position">%1$d/\n%2$d</string>
+    <string name="match_announcement">%1$d-natija, jami %2$d ta</string>
     <string name="reading_settings">O‘qish sozlamalari</string>
     <string name="settings">Sozlamalar</string>
     <string name="font_size">Matn o‘lchami</string>

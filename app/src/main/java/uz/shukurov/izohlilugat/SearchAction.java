@@ -10,7 +10,7 @@ enum SearchAction {
     static SearchAction forResults(String query, Match first, Match second) {
         if (first == Match.NONE) return KEEP_RESULTS;
         // With explicit apostrophes, only accept the requested spelling.
-        if (first == Match.FOLDED && SearchKey.normalize(query).contains("'")) return KEEP_RESULTS;
+        if (first == Match.FOLDED && SearchKey.lookup(query).contains("'")) return KEEP_RESULTS;
         return first == second ? CHOOSE_MEANING : OPEN;
     }
 }

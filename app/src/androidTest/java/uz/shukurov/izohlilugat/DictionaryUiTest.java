@@ -1,17 +1,25 @@
 package uz.shukurov.izohlilugat;
 
+import android.app.UiAutomation;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.SystemClock;
+import android.view.InputDevice;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.ScrollView;
+import android.widget.TextView;
 
 import androidx.lifecycle.Lifecycle;
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.espresso.UiController;
 import androidx.test.espresso.ViewAction;
+import androidx.test.espresso.ViewInteraction;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -30,14 +38,18 @@ import uz.shukurov.izohlilugat.data.Entry;
 import uz.shukurov.izohlilugat.data.Section;
 
 import static androidx.test.espresso.Espresso.onView;
+import static androidx.test.espresso.Espresso.pressBack;
 import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.action.ViewActions.closeSoftKeyboard;
 import static androidx.test.espresso.action.ViewActions.pressImeActionButton;
 import static androidx.test.espresso.action.ViewActions.replaceText;
+import static androidx.test.espresso.action.ViewActions.scrollTo;
+import static androidx.test.espresso.assertion.ViewAssertions.doesNotExist;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.RootMatchers.isDialog;
 import static androidx.test.espresso.matcher.ViewMatchers.hasDescendant;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
+import static androidx.test.espresso.matcher.ViewMatchers.isChecked;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayingAtLeast;
 import static androidx.test.espresso.matcher.ViewMatchers.isRoot;
 import static androidx.test.espresso.matcher.ViewMatchers.withContentDescription;
@@ -46,6 +58,7 @@ import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.anyOf;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.startsWith;
 import static org.junit.Assert.assertEquals;
@@ -75,15 +88,72 @@ public final class DictionaryUiTest {
                 // A recreated activity can lay out its controls before the window
                 // manager has returned input focus from the old window or IME.
                 while (!root.hasWindowFocus() || !visible.matches(root)) {
-                    if (SystemClock.uptimeMillis() > deadline) fail(getDescription());
+                    if (SystemClock.uptimeMillis() > deadline) {
+                        StringBuilder context = new StringBuilder(getDescription())
+                                .append(" focus=").append(root.hasWindowFocus());
+                        for (int id : new int[]{R.id.search_input, R.id.reader_word, R.id.results_count,
+                                R.id.row_word, R.id.empty_title, R.id.find_count}) {
+                            TextView field = root.findViewById(id);
+                            if (field != null && field.isShown()) {
+                                context.append(" ").append(field.getResources().getResourceEntryName(id))
+                                        .append("=").append(field.getText());
+                            }
+                        }
+                        fail(context.toString());
+                    }
                     ui.loopMainThreadForAtLeast(32);
                 }
             }
         });
     }
 
+    private static ViewAction awaitWindowFrame() {
+        return new ViewAction() {
+            @Override public Matcher<View> getConstraints() { return isDisplayed(); }
+            @Override public String getDescription() { return "Wait for the focused window to draw"; }
+
+            @Override public void perform(UiController ui, View target) {
+                // A recreated window or dialog can report a visible control
+                // while its input channel and keyboard are still changing.
+                // Wait for a complete frame before injecting a single tap.
+                boolean[] drawn = {false};
+                target.postOnAnimation(() -> target.postOnAnimation(() -> drawn[0] = true));
+                long deadline = SystemClock.uptimeMillis() + 5000;
+                while (!drawn[0] || !target.hasWindowFocus() || target.isLayoutRequested()) {
+                    if (SystemClock.uptimeMillis() >= deadline) fail(getDescription());
+                    ui.loopMainThreadForAtLeast(16);
+                }
+            }
+        };
+    }
+
     private static void query(String text) {
         onView(withId(R.id.search_input)).perform(replaceText(text), closeSoftKeyboard());
+    }
+
+    private static void tapAfterTransition(ViewInteraction control) {
+        int[] point = new int[2];
+        control.perform(awaitWindowFrame()).check((target, missing) -> {
+            if (missing != null) throw missing;
+            assertTrue(target.isShown() && target.hasWindowFocus() && target.isEnabled());
+            target.getLocationOnScreen(point);
+            point[0] += target.getWidth() / 2;
+            point[1] += target.getHeight() / 2;
+        });
+        // Don't wait for a renderer fence between DOWN and UP. On a busy
+        // Android 12L tablet Espresso can turn that wait into a long press.
+        UiAutomation ui = InstrumentationRegistry.getInstrumentation().getUiAutomation();
+        long down = SystemClock.uptimeMillis();
+        for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+            MotionEvent event = MotionEvent.obtain(down, SystemClock.uptimeMillis(),
+                    action, point[0], point[1], 0);
+            event.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+            try {
+                assertTrue(ui.injectInputEvent(event, action == MotionEvent.ACTION_UP));
+            } finally {
+                event.recycle();
+            }
+        }
     }
 
     private static Matcher<View> row(String word) {
@@ -95,6 +165,20 @@ public final class DictionaryUiTest {
         onView(withId(R.id.reader_definition)).check(matches(not(withText(""))));
     }
 
+    @Test public void tappingTheActiveTabStopsAnEarlierListFling() {
+        try (ActivityScenario<MainActivity> activity = ActivityScenario.launch(MainActivity.class)) {
+            await(row("abad"));
+            activity.onActivity(screen -> {
+                RecyclerView list = screen.findViewById(R.id.word_list);
+                assertTrue(list.fling(0, 8000));
+                assertEquals(RecyclerView.SCROLL_STATE_SETTLING, list.getScrollState());
+                screen.findViewById(R.id.nav_dictionary).performClick();
+                assertEquals(RecyclerView.SCROLL_STATE_IDLE, list.getScrollState());
+            });
+            await(row("abad"));
+        }
+    }
+
     @Test public void typingDoesNotDimTheVisibleResults() {
         try (ActivityScenario<MainActivity> activity = ActivityScenario.launch(MainActivity.class)) {
             await(row("abad"));
@@ -104,6 +188,22 @@ public final class DictionaryUiTest {
                 assertEquals(1f, screen.findViewById(R.id.word_list).getAlpha(), 0f);
             });
             await(row("kitob"));
+        }
+    }
+
+    @Test @SdkSuppress(maxSdkVersion = 25)
+    public void recreatingWithAnOpenTooltipClosesTheOldHint() {
+        try (ActivityScenario<MainActivity> activity = ActivityScenario.launch(MainActivity.class)) {
+            onView(withId(R.id.search_input)).perform(replaceText("kitob"), pressImeActionButton());
+            read("kitob");
+            activity.onActivity(screen -> assertTrue(screen.findViewById(R.id.reader_find).performLongClick()));
+            int hint = com.google.android.material.R.id.snackbar_text;
+            await(allOf(withId(hint), withText(R.string.find_in_definition)));
+            activity.recreate();
+            read("kitob");
+            onView(withId(hint)).check(doesNotExist());
+            activity.onActivity(screen -> assertTrue(screen.findViewById(R.id.reader_find).performLongClick()));
+            await(allOf(withId(hint), withText(R.string.find_in_definition)));
         }
     }
 
@@ -121,10 +221,11 @@ public final class DictionaryUiTest {
             activity.recreate();
             await(allOf(withId(R.id.find_input), withText("китоб")));
             onView(withId(R.id.reader_find)).check(matches(withContentDescription("Qidiruvdan chiqish")));
-            onView(withId(R.id.find_close)).perform(closeSoftKeyboard(), click());
+            tapAfterTransition(onView(withId(R.id.find_close)).perform(closeSoftKeyboard()));
+            await(allOf(withId(R.id.reader_find), withContentDescription("Izohdan qidirish")));
             await(allOf(withId(R.id.reader_back), isDisplayingAtLeast(90)));
             onView(withId(R.id.reader_find)).check(matches(withContentDescription("Izohdan qidirish")));
-            onView(withId(R.id.reader_back)).perform(click());
+            tapAfterTransition(onView(withId(R.id.reader_back)));
             await(row("kitob"));
             onView(withId(R.id.search_input)).check(matches(withText("КИТОБ")));
         }
@@ -136,7 +237,7 @@ public final class DictionaryUiTest {
             read("bosh");
             onView(withId(R.id.reader_find)).perform(click());
             onView(withId(R.id.find_input)).perform(replaceText("zzxx98765"), closeSoftKeyboard());
-            await(allOf(withId(R.id.find_count), withText("0/0")));
+            await(allOf(withId(R.id.find_count), withText("0/0"), withContentDescription(R.string.no_match)));
             activity.onActivity(screen -> {
                 ScrollView scroll = screen.findViewById(R.id.reader_scroll);
                 scroll.scrollTo(0, 1000);
@@ -148,6 +249,37 @@ public final class DictionaryUiTest {
                 if (missing != null) throw missing;
                 assertTrue("Expected the same passage after reflow", view.getScrollY() > 600);
             });
+        }
+    }
+
+    @Test public void longDefinitionSearchWrapsWithoutClippingOrRepeatedVisits() {
+        try (ActivityScenario<MainActivity> activity = ActivityScenario.launch(MainActivity.class)) {
+            onView(withId(R.id.search_input)).perform(replaceText("bosh"), pressImeActionButton());
+            read("bosh");
+            onView(withId(R.id.reader_find)).perform(click());
+            onView(withId(R.id.find_input)).perform(replaceText("a"), closeSoftKeyboard());
+            await(allOf(withId(R.id.find_count), withText(startsWith("1/"))));
+            onView(withId(R.id.find_previous)).perform(click());
+            activity.onActivity(screen -> {
+                TextView count = screen.findViewById(R.id.find_count);
+                int total = LookupText.matches(screen.<TextView>findViewById(R.id.reader_definition)
+                        .getText().toString(), "a").size();
+                assertTrue(total > 1000);
+                int format = count.getMaxLines() > 1 ? R.string.stacked_match_position : R.string.match_position;
+                assertEquals(app.getString(format, total, total), count.getText().toString());
+                assertEquals(app.getString(R.string.match_announcement, total, total),
+                        count.getContentDescription().toString());
+                assertTrue(screen.findViewById(R.id.find_input).getWidth() > 0);
+                assertTrue(count.getLineCount() > 0);
+                assertTrue(count.getLineCount() <= screen.getResources().getInteger(R.integer.find_count_lines));
+                for (int line = 0; line < count.getLineCount(); line++) {
+                    assertEquals(0, count.getLayout().getEllipsisCount(line));
+                }
+                assertEquals(count.length(), count.getLayout().getLineEnd(count.getLineCount() - 1));
+            });
+            onView(withId(R.id.find_next)).perform(click());
+            await(allOf(withId(R.id.find_count), withText(startsWith("1/"))));
+            assertEquals(1, DictionaryRepository.get(app).count(Section.HISTORY, ""));
         }
     }
 
@@ -172,6 +304,199 @@ public final class DictionaryUiTest {
         }
     }
 
+    @Test public void systemBackClosesFindThenTheReaderThenTheFilter() {
+        try (ActivityScenario<MainActivity> ignored = ActivityScenario.launch(MainActivity.class)) {
+            onView(withId(R.id.search_input)).perform(replaceText("КИТОБ"), pressImeActionButton());
+            read("kitob");
+            onView(withId(R.id.reader_find)).perform(click());
+            onView(withId(R.id.find_input)).perform(replaceText("kitob"), closeSoftKeyboard());
+            pressBack();
+            await(allOf(withId(R.id.reader_find), withContentDescription("Izohdan qidirish")));
+            pressBack();
+            await(row("kitob"));
+            onView(withId(R.id.search_input)).check(matches(withText("КИТОБ")));
+            pressBack();
+            await(row("abad"));
+            onView(withId(R.id.search_input)).check(matches(withText("")));
+        }
+    }
+
+    private static void control(MainActivity screen, int key, int repeat) {
+        long now = SystemClock.uptimeMillis();
+        assertTrue(screen.dispatchKeyShortcutEvent(new KeyEvent(
+                now, now, KeyEvent.ACTION_DOWN, key, repeat, KeyEvent.META_CTRL_ON)));
+    }
+
+    @Test public void returningFromEmptyListsPreservesTheDictionaryQuery() {
+        try (ActivityScenario<MainActivity> activity = ActivityScenario.launch(MainActivity.class)) {
+            query("КИТОБ");
+            await(row("kitob"));
+            for (int tab : new int[]{R.id.nav_favorites, R.id.nav_history}) {
+                onView(withId(tab)).perform(click());
+                await(withText(R.string.open_dictionary));
+                onView(withId(R.id.retry)).perform(scrollTo(), click());
+                onView(withId(R.id.search_input)).check(matches(withText("КИТОБ")));
+                await(row("kitob"));
+            }
+            onView(withId(R.id.nav_favorites)).perform(click());
+            query("bahor");
+            await(withText(R.string.search_dictionary));
+            onView(withId(R.id.retry)).perform(scrollTo(), click());
+            await(row("bahor"));
+            onView(withId(R.id.search_input)).check(matches(withText("bahor")));
+        }
+    }
+
+    @Test public void holdingEscapeClosesOnlyFind() {
+        try (ActivityScenario<MainActivity> activity = ActivityScenario.launch(MainActivity.class)) {
+            onView(withId(R.id.search_input)).perform(replaceText("kitob"), pressImeActionButton());
+            read("kitob");
+            onView(withId(R.id.reader_find)).perform(click());
+            onView(withId(R.id.find_input)).perform(closeSoftKeyboard());
+            activity.onActivity(screen -> {
+                for (int repeat = 0; repeat < 3; repeat++) {
+                    int key = KeyEvent.KEYCODE_ESCAPE;
+                    screen.dispatchKeyEvent(new KeyEvent(0, 0, KeyEvent.ACTION_DOWN, key, repeat));
+                }
+                screen.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ESCAPE));
+            });
+            onView(withId(R.id.find_input)).check(matches(not(isDisplayed())));
+            read("kitob");
+        }
+    }
+
+    @Test public void keyboardShortcutsPreserveQueriesAndAHeldKeyOnlySavesOnce() {
+        try (ActivityScenario<MainActivity> activity = ActivityScenario.launch(MainActivity.class)) {
+            onView(withId(R.id.search_input)).perform(replaceText("КИТОБ"), pressImeActionButton());
+            read("kitob");
+            activity.onActivity(screen -> {
+                control(screen, KeyEvent.KEYCODE_D, 0);
+                control(screen, KeyEvent.KEYCODE_D, 1);
+                control(screen, KeyEvent.KEYCODE_2, 0);
+            });
+            await(row("kitob"));
+            onView(withId(R.id.section_title)).check(matches(withText(R.string.favorites_title)));
+            query("yozmoq");
+            await(withText(R.string.no_match));
+            activity.onActivity(screen -> control(screen, KeyEvent.KEYCODE_3, 0));
+            await(row("kitob"));
+            onView(withId(R.id.section_title)).check(matches(withText(R.string.history_title)));
+            activity.onActivity(screen -> control(screen, KeyEvent.KEYCODE_1, 0));
+            await(row("kitob"));
+            onView(withId(R.id.search_input)).check(matches(withText("КИТОБ")));
+            activity.onActivity(screen -> control(screen, KeyEvent.KEYCODE_2, 0));
+            await(withText(R.string.no_match));
+            onView(withId(R.id.search_input)).check(matches(withText("yozmoq")));
+        }
+    }
+
+    @Test public void goAndDoneOnSoftKeyboardsSubmitSearchAndFind() {
+        try (ActivityScenario<MainActivity> activity = ActivityScenario.launch(MainActivity.class)) {
+            query("bahor");
+            activity.onActivity(screen -> screen.<EditText>findViewById(R.id.search_input)
+                    .onEditorAction(EditorInfo.IME_ACTION_GO));
+            read("bahor");
+            onView(withId(R.id.reader_find)).perform(click());
+            onView(withId(R.id.find_input)).perform(replaceText("bahor"), closeSoftKeyboard());
+            await(allOf(withId(R.id.find_count), withText(startsWith("1/"))));
+            activity.onActivity(screen -> screen.<EditText>findViewById(R.id.find_input)
+                    .onEditorAction(EditorInfo.IME_ACTION_DONE));
+            await(allOf(withId(R.id.find_count), withText(startsWith("2/"))));
+        }
+    }
+
+    @Test public void readingPreferencesFollowChangesInOtherWindows() {
+        SharedPreferences settings = app.getSharedPreferences("MyPref", Context.MODE_PRIVATE);
+        settings.edit().clear().apply();
+        try (ActivityScenario<MainActivity> activity = ActivityScenario.launch(MainActivity.class)) {
+            onView(withId(R.id.search_input)).perform(replaceText("kitob"), pressImeActionButton());
+            read("kitob");
+            float[] sizes = new float[3];
+            activity.onActivity(screen -> {
+                TextView definition = screen.findViewById(R.id.reader_definition);
+                sizes[0] = definition.getTextSize();
+                settings.edit().putInt("fontsize", 21).apply();
+                sizes[1] = definition.getTextSize();
+            });
+            assertTrue(sizes[1] > sizes[0]);
+            activity.moveToState(Lifecycle.State.CREATED);
+            settings.edit().putInt("fontsize", 28).putBoolean("show_previews", false).apply();
+            activity.moveToState(Lifecycle.State.RESUMED);
+            read("kitob");
+            activity.onActivity(screen -> sizes[2] = screen.<TextView>findViewById(R.id.reader_definition)
+                    .getTextSize());
+            assertTrue(sizes[2] > sizes[1]);
+            tapAfterTransition(onView(withId(R.id.reader_back)));
+            await(row("kitob"));
+            activity.onActivity(screen -> {
+                View first = screen.<androidx.recyclerview.widget.RecyclerView>findViewById(R.id.word_list)
+                        .getChildAt(0);
+                assertEquals(View.GONE, first.findViewById(R.id.row_snippet).getVisibility());
+            });
+        } finally {
+            settings.edit().clear().apply();
+        }
+    }
+
+    @Test public void unfinishedSettingsSurviveRecreationAndCancelLeavesPreferencesAlone() {
+        SharedPreferences settings = app.getSharedPreferences("MyPref", Context.MODE_PRIVATE);
+        settings.edit().clear().apply();
+        try (ActivityScenario<MainActivity> activity = ActivityScenario.launch(MainActivity.class)) {
+            await(row("abad"));
+            activity.onActivity(MainActivity::showSettings);
+            onView(withId(R.id.font_larger)).inRoot(isDialog()).perform(scrollTo(), awaitWindowFrame(), click());
+            onView(withId(R.id.font_value)).inRoot(isDialog()).check(matches(withText("19")));
+            onView(withId(R.id.theme_night)).inRoot(isDialog()).perform(scrollTo(), click());
+            onView(withId(R.id.show_previews)).inRoot(isDialog()).perform(scrollTo(), click());
+            onView(withId(R.id.theme_night)).inRoot(isDialog()).check(matches(isChecked()));
+            onView(withId(R.id.show_previews)).inRoot(isDialog()).check(matches(not(isChecked())));
+            activity.recreate();
+            onView(withId(R.id.font_value)).inRoot(isDialog()).check(matches(withText("19")));
+            onView(withId(R.id.theme_night)).inRoot(isDialog()).check(matches(isChecked()));
+            onView(withId(R.id.show_previews)).inRoot(isDialog()).check(matches(not(isChecked())));
+            onView(withId(android.R.id.button2)).inRoot(isDialog()).perform(click());
+            await(row("abad"));
+            assertTrue(settings.getAll().isEmpty());
+        } finally {
+            settings.edit().clear().apply();
+        }
+    }
+
+    @Test public void restoringClearConfirmationNeverClearsAListWithoutConsent() {
+        DictionaryRepository library = DictionaryRepository.get(app);
+        Entry word = library.list(Section.DICTIONARY, "kitob", 1, 0).get(0);
+        library.setFavorite(word.id, true);
+        try (ActivityScenario<MainActivity> activity = ActivityScenario.launch(MainActivity.class)) {
+            onView(withId(R.id.nav_favorites)).perform(click());
+            await(row("kitob"));
+            onView(withId(R.id.clear_section)).perform(click());
+            onView(withText(R.string.clear_favorites)).inRoot(isDialog()).check(matches(isDisplayed()));
+            activity.recreate();
+            onView(withText(R.string.clear_favorites)).inRoot(isDialog()).check(matches(isDisplayed()));
+            assertEquals(1, library.count(Section.FAVORITES, ""));
+            onView(withId(android.R.id.button2)).inRoot(isDialog()).perform(click());
+            await(row("kitob"));
+            assertEquals(1, library.count(Section.FAVORITES, ""));
+        }
+    }
+
+    @Test public void meaningPickerStillTargetsTheOpenWordAfterRecreation() {
+        try (ActivityScenario<MainActivity> activity = ActivityScenario.launch(MainActivity.class)) {
+            onView(withId(R.id.search_input)).perform(replaceText("bosh"), pressImeActionButton());
+            read("bosh");
+            onView(withId(R.id.reader_senses)).perform(click());
+            onView(withText(startsWith("1. "))).inRoot(isDialog()).check(matches(isDisplayed()));
+            activity.recreate();
+            tapAfterTransition(onView(withText(startsWith("3. "))).inRoot(isDialog()));
+            // Android 5 may still expose the closing dialog as Espresso's
+            // default root until the reader receives its next frame.
+            onView(isRoot()).inRoot(not(isDialog())).perform(awaitWindowFrame());
+            // The header scrolls out of view when jumping to a later meaning.
+            onView(withId(R.id.reader_word)).inRoot(not(isDialog())).check(matches(withText("bosh")));
+            activity.onActivity(screen -> assertTrue(screen.findViewById(R.id.reader_scroll).getScrollY() > 0));
+        }
+    }
+
     @Test public void anotherWindowCanSaveAndClearWithoutLeavingStaleReaderActions() {
         DictionaryRepository library = DictionaryRepository.get(app);
         Entry word = library.list(Section.DICTIONARY, "kitob", 1, 0).get(0);
@@ -190,7 +515,7 @@ public final class DictionaryUiTest {
             library.clear(Section.FAVORITES);
             await(allOf(withId(R.id.reader_favorite),
                     withContentDescription(app.getString(R.string.save_word, "kitob"))));
-            onView(withId(R.id.reader_back)).perform(click());
+            tapAfterTransition(onView(withId(R.id.reader_back)));
             await(withText(R.string.empty_favorites));
             onView(withId(R.id.nav_history)).perform(click());
             await(row("kitob"));
@@ -215,13 +540,13 @@ public final class DictionaryUiTest {
     }
 
     @Test public void eachHomonymHasItsOwnSpokenBookmarkAction() {
-        List<Entry> words = DictionaryRepository.get(app).list(Section.DICTIONARY, "yozmoq", 3, 0);
+        List<Entry> words = DictionaryRepository.get(app).list(Section.DICTIONARY, "yozmoq", 4, 0);
         Set<String> labels = new HashSet<>();
         for (Entry word : words) {
             assertEquals("yozmoq", word.word);
             labels.add(Ui.actionDescription(app, R.string.save_word, word));
         }
-        assertEquals(3, labels.size());
+        assertEquals(4, labels.size());
         try (ActivityScenario<MainActivity> ignored = ActivityScenario.launch(MainActivity.class)) {
             query("yozmoq");
             await(row("yozmoq"));
@@ -246,7 +571,7 @@ public final class DictionaryUiTest {
             await(allOf(withId(R.id.reader_favorite), withContentDescription(remove)));
             activity.recreate();
             read("kitob");
-            onView(withId(R.id.reader_back)).perform(click());
+            tapAfterTransition(onView(withId(R.id.reader_back)));
             await(allOf(withId(R.id.row_favorite), withContentDescription(remove)));
             onView(withId(R.id.nav_history)).perform(click());
             await(withId(R.id.clear_section));
@@ -279,7 +604,7 @@ public final class DictionaryUiTest {
             await(withText("kitob"));
             onView(withText("kitob")).perform(click());
             read("kitob");
-            onView(withId(R.id.reader_back)).perform(click());
+            tapAfterTransition(onView(withId(R.id.reader_back)));
             await(allOf(withId(R.id.search_input), withText("kitob")));
         }
     }
@@ -298,7 +623,7 @@ public final class DictionaryUiTest {
             onView(withId(R.id.nav_dictionary)).perform(click());
             onView(withId(R.id.search_input)).perform(replaceText("lugat"), pressImeActionButton());
             read("lug‘at");
-            onView(withId(R.id.reader_back)).perform(click());
+            tapAfterTransition(onView(withId(R.id.reader_back)));
             await(row("lug‘at"));
             onView(withId(R.id.search_input)).perform(replaceText("o‘g‘irlik"), pressImeActionButton());
             read("o‘g‘irliq");
@@ -338,6 +663,23 @@ public final class DictionaryUiTest {
             await(withText("kitob"));
             onView(withText("kitob")).perform(click());
             read("kitob");
+        }
+    }
+
+    @Test @SdkSuppress(minSdkVersion = 23)
+    public void processTextPreservesTheExactMeaningOfAPrintedAlias() {
+        Intent intent = new Intent(app, MainActivity.class).setAction(Intent.ACTION_PROCESS_TEXT)
+                .setType("text/plain").putExtra(Intent.EXTRA_PROCESS_TEXT, "«(АКС(2))!»");
+        try (ActivityScenario<MainActivity> activity = ActivityScenario.launch(intent)) {
+            await(allOf(withId(R.id.search_input), withText("АКС(2)")));
+            onView(withId(R.id.search_input)).perform(pressImeActionButton());
+            read("aks");
+            onView(withId(R.id.reader_definition)).check(matches(withText(containsString("jin, ajina"))));
+            activity.onActivity(screen -> screen.onNewIntent(new Intent(intent)
+                    .putExtra(Intent.EXTRA_PROCESS_TEXT, "БОРЖОМ[И]")));
+            await(allOf(withId(R.id.search_input), withText("БОРЖОМ[И]")));
+            onView(withId(R.id.search_input)).perform(pressImeActionButton());
+            read("borjomi");
         }
     }
 

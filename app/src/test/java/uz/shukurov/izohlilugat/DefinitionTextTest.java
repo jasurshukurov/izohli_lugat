@@ -19,6 +19,14 @@ public final class DefinitionTextTest {
         assertFalse(definition.navigable);
     }
 
+    @Test public void meaningPreviewKeepsTheLastWholeWordAndAddsOnlyOneEllipsis() {
+        String prefix = "1. " + "a".repeat(86) + " misol";
+        assertEquals(95, prefix.length());
+        assertEquals(prefix + "…", new DefinitionText(prefix + " davom etadi.").preview(0));
+        String alreadyShortened = prefix.substring(0, 94) + "…";
+        assertEquals(alreadyShortened, new DefinitionText(alreadyShortened + " Yana.").preview(0));
+    }
+
     @Test public void longContiguousDefinitionsAreNavigable() {
         String paragraph = paragraph();
         String content = "[arabcha] esk. kt. 1) " + paragraph + "\n\n2. " + paragraph + "\n\n3. " + paragraph;

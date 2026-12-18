@@ -76,7 +76,7 @@
         android:background="@color/surface"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="12dp"
+        android:paddingStart="@dimen/find_padding"
         android:paddingEnd="0dp"
         android:visibility="gone">
 
@@ -89,12 +89,17 @@
         <TextView
             android:id="@+id/find_count"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="@dimen/icon_target"
             android:accessibilityLiveRegion="polite"
             android:gravity="center"
-            android:maxWidth="64dp"
+            android:maxWidth="@dimen/find_count_width"
+            android:maxLines="@integer/find_count_lines"
             android:textColor="@color/secondary"
-            android:textSize="13sp" />
+            android:textSize="13sp"
+            app:autoSizeMaxTextSize="13sp"
+            app:autoSizeMinTextSize="8sp"
+            app:autoSizeStepGranularity="1sp"
+            app:autoSizeTextType="uniform" />
 
         <ImageButton
             android:id="@+id/find_previous"

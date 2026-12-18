@@ -1,0 +1,6 @@
+<resources>
+    <dimen name="gutter">20dp</dimen>
+    <dimen name="find_padding">12dp</dimen>
+    <dimen name="find_count_width">88dp</dimen>
+    <integer name="find_count_lines">1</integer>
+</resources>

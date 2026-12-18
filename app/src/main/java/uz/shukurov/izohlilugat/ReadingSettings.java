@@ -2,11 +2,13 @@ package uz.shukurov.izohlilugat;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Bundle;
 import android.view.View;
 import android.widget.CompoundButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatDelegate;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -21,6 +23,7 @@ final class ReadingSettings {
     private static final int MIN = 14;
     private static final int MAX = 32;
     private final SharedPreferences preferences;
+    private SharedPreferences.OnSharedPreferenceChangeListener listener;
     private int preview;
 
     ReadingSettings(Context context) {
@@ -28,27 +31,58 @@ final class ReadingSettings {
     }
 
     int size() {
-        return Math.max(MIN, Math.min(MAX, preferences.getInt(FONT, 18)));
+        return Math.max(MIN, Math.min(MAX, integer(FONT, 18)));
     }
 
     boolean previews() {
-        return preferences.getBoolean(PREVIEWS, true);
+        Object value = preferences.getAll().get(PREVIEWS);
+        return !(value instanceof Boolean) || (Boolean) value;
     }
 
     int mode() {
-        int value = preferences.getInt(MODE, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
+        int value = integer(MODE, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
         return value == AppCompatDelegate.MODE_NIGHT_NO || value == AppCompatDelegate.MODE_NIGHT_YES
                 ? value : AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
     }
 
-    void show(MainActivity activity, Runnable onApply) {
+    private int integer(String key, int fallback) {
+        // An older backup can contain a different type under the same key.
+        Object value = preferences.getAll().get(key);
+        return value instanceof Integer ? (Integer) value : fallback;
+    }
+
+    void watch(Runnable onChange) {
+        listener = (prefs, key) -> onChange.run();
+        preferences.registerOnSharedPreferenceChangeListener(listener);
+    }
+
+    void stopWatching() {
+        preferences.unregisterOnSharedPreferenceChangeListener(listener);
+        listener = null;
+    }
+
+    private static int chosenMode(RadioGroup theme) {
+        int chosen = theme.getCheckedRadioButtonId();
+        return chosen == R.id.theme_night ? AppCompatDelegate.MODE_NIGHT_YES
+                : chosen == R.id.theme_day ? AppCompatDelegate.MODE_NIGHT_NO
+                : AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
+    }
+
+    void saveDraft(AlertDialog dialog, Bundle draft) {
+        draft.putInt(FONT, preview);
+        draft.putInt(MODE, chosenMode(dialog.findViewById(R.id.theme_mode)));
+        draft.putBoolean(PREVIEWS, dialog.<CompoundButton>findViewById(R.id.show_previews).isChecked());
+    }
+
+    void show(MainActivity activity, Bundle draft) {
         View view = activity.getLayoutInflater().inflate(R.layout.reading_settings, null);
         CompoundButton previews = view.findViewById(R.id.show_previews);
-        previews.setChecked(previews());
+        previews.setChecked(draft == null ? previews() : draft.getBoolean(PREVIEWS, previews()));
         RadioGroup theme = view.findViewById(R.id.theme_mode);
-        theme.check(mode() == AppCompatDelegate.MODE_NIGHT_YES ? R.id.theme_night :
-                mode() == AppCompatDelegate.MODE_NIGHT_NO ? R.id.theme_day : R.id.theme_system);
-        preview = size();
+        int mode = draft == null ? mode() : draft.getInt(MODE, mode());
+        theme.check(mode == AppCompatDelegate.MODE_NIGHT_YES ? R.id.theme_night :
+                mode == AppCompatDelegate.MODE_NIGHT_NO ? R.id.theme_day : R.id.theme_system);
+        preview = draft == null ? size() : Math.max(MIN, Math.min(MAX, draft.getInt(FONT, size())));
         preview(view);
         view.findViewById(R.id.font_smaller).setOnClickListener(v -> {
             preview--;
@@ -58,21 +92,16 @@ final class ReadingSettings {
             preview++;
             preview(view);
         });
-        new MaterialAlertDialogBuilder(activity)
-                .setTitle(R.string.reading_settings)
-                .setView(view)
+        activity.present(MainActivity.Panel.SETTINGS, activity.dialogBody(
+                new MaterialAlertDialogBuilder(activity), R.string.reading_settings, view)
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.apply, (dialog, which) -> {
-                    int chosen = theme.getCheckedRadioButtonId();
-                    int mode = chosen == R.id.theme_night ? AppCompatDelegate.MODE_NIGHT_YES
-                            : chosen == R.id.theme_day ? AppCompatDelegate.MODE_NIGHT_NO
-                            : AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
-                    preferences.edit().putInt(FONT, preview).putInt(MODE, mode)
+                    // A theme change may immediately recreate the activity.
+                    dialog.dismiss();
+                    preferences.edit().putInt(FONT, preview).putInt(MODE, chosenMode(theme))
                             .putBoolean(PREVIEWS, previews.isChecked()).apply();
-                    onApply.run();
-                    activity.getDelegate().setLocalNightMode(mode);
                 })
-                .show();
+                .create());
     }
 
     private void preview(View view) {

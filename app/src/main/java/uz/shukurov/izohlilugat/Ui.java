@@ -2,6 +2,7 @@ package uz.shukurov.izohlilugat;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.os.Build;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.KeyEvent;
@@ -11,9 +12,10 @@ import android.widget.EditText;
 import android.widget.ImageButton;
 
 import androidx.annotation.StringRes;
-import androidx.appcompat.widget.TooltipCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.widget.ImageViewCompat;
+
+import com.google.android.material.snackbar.Snackbar;
 
 import uz.shukurov.izohlilugat.data.Entry;
 
@@ -45,7 +47,9 @@ final class Ui {
             return true;
         });
         field.setOnEditorActionListener((view, action, event) -> {
-            if (action != EditorInfo.IME_ACTION_SEARCH || event != null) return false;
+            // Some soft keyboards send Done or Go for a single-line search field.
+            if (event != null || (action != EditorInfo.IME_ACTION_SEARCH
+                    && action != EditorInfo.IME_ACTION_GO && action != EditorInfo.IME_ACTION_DONE)) return false;
             submit.run();
             return true;
         });
@@ -62,7 +66,21 @@ final class Ui {
                 ColorStateList.valueOf(ContextCompat.getColor(context, tint)));
         button.setContentDescription(actionDescription(context,
                 selected ? R.string.unsave_word : R.string.save_word, entry));
-        TooltipCompat.setTooltipText(button, button.getContentDescription());
+        tooltip(button);
+    }
+
+    static void tooltip(View button) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            button.setTooltipText(button.getContentDescription());
+        } else {
+            // AppCompat's legacy tooltip window can outlive its activity during
+            // rotation. Keep the hint in the current window on Android 5–7.
+            button.setOnLongClickListener(view -> {
+                if (!view.isAttachedToWindow() || !view.isShown()) return false;
+                Snackbar.make(view, view.getContentDescription(), Snackbar.LENGTH_SHORT).show();
+                return true;
+            });
+        }
     }
 
     static String actionDescription(Context context, @StringRes int action, Entry entry) {

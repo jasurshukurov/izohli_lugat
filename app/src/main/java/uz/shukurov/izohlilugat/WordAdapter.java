@@ -12,13 +12,26 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.AccessibilityDelegateCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import uz.shukurov.izohlilugat.DictionaryViewModel.Results;
 import uz.shukurov.izohlilugat.data.Entry;
+import uz.shukurov.izohlilugat.data.SearchKey;
 import uz.shukurov.izohlilugat.data.Section;
 
 final class WordAdapter extends RecyclerView.Adapter<WordAdapter.Holder> {
+    // Report the open row without propagating "selected" to its independent buttons.
+    private static final AccessibilityDelegateCompat ROW_ACCESSIBILITY = new AccessibilityDelegateCompat() {
+        @Override public void onInitializeAccessibilityNodeInfo(
+                @NonNull View view, @NonNull AccessibilityNodeInfoCompat info) {
+            super.onInitializeAccessibilityNodeInfo(view, info);
+            info.setSelected(view.isActivated());
+        }
+    };
+
     private final DictionaryViewModel model;
     private Results results;
     private int revision;
@@ -76,6 +89,9 @@ final class WordAdapter extends RecyclerView.Adapter<WordAdapter.Holder> {
     @Override public void onBindViewHolder(@NonNull Holder holder, int position) {
         Entry entry = results.get(position);
         if (entry == null) model.loadPage(results, position);
+        // Recycling can clear item delegates when no accessibility service is running.
+        // Install before RecyclerView wraps each bound row with collection metadata.
+        ViewCompat.setAccessibilityDelegate(holder.itemView, ROW_ACCESSIBILITY);
         holder.bind(entry);
     }
 
@@ -134,8 +150,9 @@ final class WordAdapter extends RecyclerView.Adapter<WordAdapter.Holder> {
             Ui.visible(snippet, show);
             itemView.setEnabled(entry != null);
             itemView.setActivated(entry != null && entry.id == selected);
-            Ui.visible(bookmark, entry != null);
-            Ui.visible(remove, entry != null && results.section == Section.HISTORY);
+            boolean personal = entry != null && !model.libraryUnavailable();
+            Ui.visible(bookmark, personal);
+            Ui.visible(remove, personal && results.section == Section.HISTORY);
             if (entry == null) {
                 word.setText(R.string.loading);
                 snippet.setText(null);
@@ -145,7 +162,7 @@ final class WordAdapter extends RecyclerView.Adapter<WordAdapter.Holder> {
                 word.setText(entry.word);
             } else {
                 SpannableString highlighted = new SpannableString(entry.word);
-                for (LookupText.Hit hit : LookupText.matches(entry.word, results.query)) {
+                for (LookupText.Hit hit : LookupText.matches(entry.word, SearchKey.lookup(results.query))) {
                     highlighted.setSpan(new BackgroundColorSpan(matchColor), hit.start,
                             hit.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 }

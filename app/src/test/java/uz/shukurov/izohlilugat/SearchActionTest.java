@@ -38,4 +38,11 @@ public final class SearchActionTest {
         assertEquals(KEEP_RESULTS, SearchAction.forResults("lu’gat", FOLDED, NONE));
         assertEquals(KEEP_RESULTS, SearchAction.forResults("luʻgat", FOLDED, NONE));
     }
+
+    @Test public void wrappingQuotesDoNotCountAsExplicitApostrophes() {
+        assertEquals(OPEN, SearchAction.forResults("‘lugat’", FOLDED, NONE));
+        assertEquals(CHOOSE_MEANING, SearchAction.forResults("'ogirlik'", FOLDED, FOLDED));
+        assertEquals(KEEP_RESULTS, SearchAction.forResults("'lu’gat'", FOLDED, NONE));
+        assertEquals(KEEP_RESULTS, SearchAction.forResults("‘qat’’", FOLDED, NONE));
+    }
 }
