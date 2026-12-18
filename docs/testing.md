@@ -4,7 +4,7 @@ The app builds came from [source revision 991e030](https://github.com/jasurshuku
 
 ## Android
 
-Version 4.0 of the Android app passed 32 JVM tests and 372 instrumentation checks across 17 emulators. The instrumentation suite used the debug build. On each emulator, a separate launch check installed an optimized universal APK generated from the release bundle, opened the original launcher component and verified the displayed count of **32,577 entries** and the word **abad**. All test APKs used a local test signature.
+Version 4.0 of the Android app passed 32 JVM tests and 372 instrumentation checks across 17 emulators. The instrumentation suite used the debug build. On each emulator, a separate launch check installed an optimized universal APK generated from the release bundle, opened the original launcher component and verified the displayed count of **32,577 entries** and the word **abad**. The APKs in this table used a local test signature.
 
 | Emulator OS | API | Device checks | Release launch |
 | --- | --- | --- | --- |
@@ -46,6 +46,19 @@ Use a dedicated emulator for instrumentation. The test runner redirects database
 ```
 
 ### Upgrade and recovery
+
+We also tested an in-place upgrade with the **Google Play distribution APK for 3.2** and the **Play-signed universal APK for 4.0**. Both APKs passed signature and source stamp verification. The SQLite file in the 4.0 APK matched the uploaded app bundle byte for byte.
+
+| Android emulator | Word saved in 3.2 | Bookmark and history after two 4.0 launches | After eight bookmark taps and a third launch |
+| --- | --- | --- | --- |
+| 5.0.2 | abadiylik | Both retained | One bookmark |
+| 9 | abad | Both retained | One bookmark |
+| 14 | abadiy | Both retained | One bookmark |
+| 17, 16 KB pages | abadiyat | Both retained | One bookmark |
+
+On each clean emulator we opened and saved the word through the 3.2 interface. We checked both lists before installing 4.0 with `adb install -r`. The first install time remained unchanged. We opened the migrated definition from history, checked the remove and save actions and found no app crash in the Android crash buffer. These four runs are separate from the instrumentation totals above. They exercise the signed packages directly, outside the Play Store update service.
+
+Additional migration checks covered earlier versions and backups.
 
 - We seeded the **abad** bookmark and history entry in a 3.1 test installation on Android 5.0. After an in-place upgrade to the optimized 4.0 build and two launches, both still referred to the original entry.
 - Repository tests seed both Cyrillic and Latin database layouts, including overlapping lists and homonyms. An additional check ran the migration query against every spelling in both original databases with and without original IDs. All 73,828 dictionary lookups resolved. Two requests for the title-page credit **alisher** were intentionally excluded.
