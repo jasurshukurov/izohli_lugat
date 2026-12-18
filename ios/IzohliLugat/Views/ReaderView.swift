@@ -40,7 +40,9 @@ struct ReaderView: View {
                             showSenses = true
                         }
                     }
-                    ToolButton(symbol: "magnifyingglass", label: "Izohdan qidirish", id: "reader.find") {
+                    ToolButton(symbol: "magnifyingglass",
+                               label: finding ? "Qidiruvdan chiqish" : "Izohdan qidirish",
+                               id: "reader.find") {
                         toggleFind()
                     }
                     .keyboardShortcut("f", modifiers: .command)
@@ -160,11 +162,12 @@ struct ReaderView: View {
     private var findBar: some View {
         HStack(spacing: 0) {
             HStack(spacing: 4) {
-                TextField("Izohdan qidirish", text: $query)
+                TextField("So‘z yoki ibora", text: $query)
                     .textInputAutocapitalization(.never)
                     .disableAutocorrection(true)
                     .submitLabel(.search)
                     .focused($searchFocused)
+                    .accessibilityLabel("So‘z yoki ibora")
                     .accessibilityIdentifier("find.input")
                     .onChange(of: query) { text in
                         if text.count > 128 { query = String(text.prefix(128)); return }
@@ -195,7 +198,7 @@ struct ReaderView: View {
             }
             .disabled(hits.isEmpty)
             .opacity(hits.isEmpty ? 0.5 : 1)
-            ToolButton(symbol: "xmark", label: "Yopish", id: "find.close", action: toggleFind)
+            ToolButton(symbol: "xmark", label: "Qidiruvni yopish", id: "find.close", action: toggleFind)
                 .keyboardShortcut(height == .compact ? KeyboardShortcut("f", modifiers: .command) : .cancelAction)
         }
         .padding(.leading, 14)

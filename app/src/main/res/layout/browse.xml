@@ -9,14 +9,14 @@
         android:layout_height="wrap_content"
         android:background="@color/chrome">
 
-        <ImageView
+        <!-- Decorative background at the vector's natural size. -->
+        <View
             android:id="@+id/header_ornament"
             android:layout_width="170dp"
-            android:layout_height="match_parent"
-            android:layout_gravity="end"
-            android:importantForAccessibility="no"
-            android:scaleType="matrix"
-            app:srcCompat="@drawable/header_ornament" />
+            android:layout_height="122dp"
+            android:layout_gravity="top|end"
+            android:background="@drawable/header_ornament"
+            android:importantForAccessibility="no" />
 
         <LinearLayout
             android:id="@+id/header"

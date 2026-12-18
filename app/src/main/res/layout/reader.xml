@@ -84,7 +84,7 @@
             android:id="@+id/find_input"
             style="@style/SearchField"
             android:importantForAutofill="no"
-            android:hint="@string/find_in_definition" />
+            android:hint="@string/find_hint" />
 
         <TextView
             android:id="@+id/find_count"
@@ -111,7 +111,7 @@
         <ImageButton
             android:id="@+id/find_close"
             style="@style/IconButton"
-            android:contentDescription="@string/close"
+            android:contentDescription="@string/close_find"
             app:srcCompat="@drawable/ic_close" />
     </LinearLayout>
 

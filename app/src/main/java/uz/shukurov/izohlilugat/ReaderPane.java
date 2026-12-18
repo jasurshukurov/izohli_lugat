@@ -26,6 +26,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.widget.TooltipCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.OneShotPreDrawListener;
 import androidx.core.view.ViewCompat;
@@ -44,7 +45,7 @@ final class ReaderPane {
     private final MainActivity activity;
     private final DictionaryViewModel model;
     private final View pane, toolbar, actions, state, progress, findBar, senses;
-    private final ImageButton favorite;
+    private final ImageButton favorite, findToggle;
     private final TextView word, definition, findCount;
     private final EditText findInput;
     private final ScrollView scroll;
@@ -90,7 +91,8 @@ final class ReaderPane {
         findInput = pane.findViewById(R.id.find_input);
         findCount = pane.findViewById(R.id.find_count);
         Ui.listen(findInput, query -> find(query, 0), () -> move(1));
-        pane.findViewById(R.id.reader_find).setOnClickListener(v -> {
+        findToggle = pane.findViewById(R.id.reader_find);
+        findToggle.setOnClickListener(v -> {
             if (finding()) closeFind();
             else startFind();
         });
@@ -146,8 +148,7 @@ final class ReaderPane {
         scroll.scrollTo(0, 0);
         if (entry.id == restoringId) {
             if (restoreFind != null) {
-                visible(findBar, true);
-                visible(toolbar, !compact);
+                setFinding(true);
                 findInput.setText(restoreFind);
                 findInput.setSelection(findInput.length());
                 find(restoreFind, restoreHit);
@@ -250,10 +251,17 @@ final class ReaderPane {
         return findBar.getVisibility() == View.VISIBLE;
     }
 
+    private void setFinding(boolean open) {
+        visible(findBar, open);
+        visible(toolbar, open ? !compact : model.reader.getValue() != null);
+        String label = activity.getString(open ? R.string.exit_find : R.string.find_in_definition);
+        findToggle.setContentDescription(label);
+        TooltipCompat.setTooltipText(findToggle, label);
+    }
+
     void startFind() {
         if (entry == null) return;
-        visible(findBar, true);
-        visible(toolbar, !compact);
+        setFinding(true);
         findInput.selectAll();
         activity.showKeyboard(findInput);
     }
@@ -262,8 +270,7 @@ final class ReaderPane {
         if (!finding()) return;
         if (findInput.hasFocus()) activity.hideKeyboard();
         findInput.setText("");
-        visible(findBar, false);
-        visible(toolbar, model.reader.getValue() != null);
+        setFinding(false);
     }
 
     private void find(String query, int index) {

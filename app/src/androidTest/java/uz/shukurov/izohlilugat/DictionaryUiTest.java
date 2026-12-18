@@ -41,6 +41,7 @@ import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayingAtLeast;
 import static androidx.test.espresso.matcher.ViewMatchers.isRoot;
 import static androidx.test.espresso.matcher.ViewMatchers.withContentDescription;
+import static androidx.test.espresso.matcher.ViewMatchers.withHint;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static org.hamcrest.Matchers.allOf;
@@ -94,17 +95,35 @@ public final class DictionaryUiTest {
         onView(withId(R.id.reader_definition)).check(matches(not(withText(""))));
     }
 
+    @Test public void typingDoesNotDimTheVisibleResults() {
+        try (ActivityScenario<MainActivity> activity = ActivityScenario.launch(MainActivity.class)) {
+            await(row("abad"));
+            activity.onActivity(screen -> {
+                EditText input = screen.findViewById(R.id.search_input);
+                input.setText("kit");
+                assertEquals(1f, screen.findViewById(R.id.word_list).getAlpha(), 0f);
+            });
+            await(row("kitob"));
+        }
+    }
+
     @Test public void cyrillicKeyboardSearchAndFindSurviveRecreation() {
         try (ActivityScenario<MainActivity> activity = ActivityScenario.launch(MainActivity.class)) {
             onView(withId(R.id.search_input)).perform(replaceText("КИТОБ"), pressImeActionButton());
             read("kitob");
+            onView(withId(R.id.reader_find)).check(matches(withContentDescription("Izohdan qidirish")));
             onView(withId(R.id.reader_find)).perform(click());
+            onView(withId(R.id.reader_find)).check(matches(withContentDescription("Qidiruvdan chiqish")));
+            onView(withId(R.id.find_close)).check(matches(withContentDescription("Qidiruvni yopish")));
+            onView(withId(R.id.find_input)).check(matches(withHint("So‘z yoki ibora")));
             onView(withId(R.id.find_input)).perform(replaceText("китоб"), closeSoftKeyboard());
             await(allOf(withId(R.id.find_count), not(withText("0/0")), not(withText(""))));
             activity.recreate();
             await(allOf(withId(R.id.find_input), withText("китоб")));
+            onView(withId(R.id.reader_find)).check(matches(withContentDescription("Qidiruvdan chiqish")));
             onView(withId(R.id.find_close)).perform(closeSoftKeyboard(), click());
             await(allOf(withId(R.id.reader_back), isDisplayingAtLeast(90)));
+            onView(withId(R.id.reader_find)).check(matches(withContentDescription("Izohdan qidirish")));
             onView(withId(R.id.reader_back)).perform(click());
             await(row("kitob"));
             onView(withId(R.id.search_input)).check(matches(withText("КИТОБ")));

@@ -289,8 +289,8 @@ public final class MainActivity extends AppCompatActivity {
             count.setText("");
             visible(empty, false);
             visible(clearSection, false);
-            if (displayed != null && displayed.section == model.section()) list.setAlpha(0.45f);
-            else visible(list, false);
+            // Keep the current rows readable until the replacement or progress indicator appears.
+            if (displayed == null || displayed.section != model.section()) visible(list, false);
             progress.postDelayed(showProgress, 180);
             return;
         }
@@ -298,7 +298,6 @@ public final class MainActivity extends AppCompatActivity {
         displayed = results;
         adapter.show(results);
         if (!replaced) return;
-        list.setAlpha(1f);
         visible(list, results.count > 0);
         visible(empty, results.count <= 0);
         visible(clearSection, results.section != Section.DICTIONARY

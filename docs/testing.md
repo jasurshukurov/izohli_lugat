@@ -1,6 +1,20 @@
 # Release checks
 
-The app builds came from [source revision 991e030](https://github.com/jasurshukurov/izohli_lugat/commit/991e030119e771e563ebd65240142e67925b6856). We tested Android 4.0 (6) and iOS 1.0 (1). Run the commands from the project root.
+## Reader accessibility follow-up
+
+Android 4.0.1 (7) and iOS 1.0 (2) distinguish the definition search toggle, input and close button for screen readers. The toggle changes from **Izohdan qidirish** to **Qidiruvdan chiqish** while search is open. The field prompts for **So‘z yoki ibora**. The × control announces **Qidiruvni yopish**.
+
+Android keeps the previous rows at full contrast while it loads new search results. The decorative header pattern is now a background. The light and dark headers matched version 4.0 pixel for pixel in the tested 1080-pixel-wide layouts.
+
+- Android passed 32 JVM tests and 114 instrumentation checks. Android 5.0.2 passed 22 device checks. Android 9, 10 (tablet), 14 and 17 (16 KB) each passed 23. On each emulator, a separate test of an optimized APK verified the three accessible labels and the return to the closed state.
+- On an Android 17 phone emulator with dark mode and the keyboard open, we sampled text and icons on three fully visible rows. The headword contrast was 17.08:1, preview text was 10.35:1 and unsaved bookmarks were 8.36:1. The measurements exclude rows cut off by the keyboard.
+- The iPhone SE (2nd generation) on iOS 26.3.1 and iPad mini (A17 Pro) on iPadOS 27.2 each passed 15 unit and 10 UI checks. The tests exercise both ways of closing search, reopening with an empty query and finding text after rotation.
+
+These runs used emulators and simulators. They verify accessibility labels and behavior, with no manual TalkBack or VoiceOver session. Both apps still contain the dictionary described below.
+
+## Original 4.0 release
+
+Android 4.0 (6) and iOS 1.0 (1) came from [source revision 991e030](https://github.com/jasurshukurov/izohli_lugat/commit/991e030119e771e563ebd65240142e67925b6856). The remaining results describe these builds. Run the commands from the project root.
 
 ## Android
 

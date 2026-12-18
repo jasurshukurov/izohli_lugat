@@ -65,6 +65,9 @@
     <string name="copy_failed">Nusxa olib bo‘lmadi</string>
     <string name="share_failed">Ulashish uchun ilova topilmadi.</string>
     <string name="find_in_definition">Izohdan qidirish</string>
+    <string name="find_hint">So‘z yoki ibora</string>
+    <string name="exit_find">Qidiruvdan chiqish</string>
+    <string name="close_find">Qidiruvni yopish</string>
     <string name="next_match">Keyingi natija</string>
     <string name="previous_match">Oldingi natija</string>
     <string name="match_position">%1$d/%2$d</string>
