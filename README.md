@@ -14,10 +14,13 @@ O‘zbekcha so‘zlarning ma’nosini internetsiz qidiring. **Kitob**, **кит�
 ## Lug‘atdan foydalanish
 
 - **Qidiruv.** So‘zlarni lotin yoki kirill yozuvida kiriting. Turli apostrof belgilaridan foydalanish mumkin. So‘z topilmasa, lug‘at imlosi yaqin so‘zlarni yoki so‘zning asosiy shaklini taklif qiladi.
+- **Matndan olingan so‘zlar.** Masalan, `«китоб»` deb qidirsangiz, **kitob** chiqadi. `ўқийман` uchun lug‘at **o‘qimoq** so‘zini taklif qiladi. `aytaman` deb yozsangiz, natijalar boshida **aytmoq** ko‘rinadi.
 - **Ma’nolar.** Bir xil yoziladigan so‘zlarni izohiga qarab ajrating. Masalan, “xat yozmoq” va “dasturxon yozmoq” ma’nolarini alohida saqlash mumkin.
-- **O‘qish.** Alifbodan harf tanlang, uzun izoh ichidan so‘z qidiring yoki kerakli ma’noga o‘ting. Matn o‘lchami, tungi rejim va ro‘yxatdagi qisqa izohlarni sozlang.
+- **Iboralar.** `ko‘zingga qara` yoki `кўзингга қара` deb yozing. Natijada iboraning izohi ko‘rinadi. Uni tanlasangiz, **ko‘z** maqolasining shu ibora keltirilgan joyi ochiladi.
+- **O‘qish.** Alifbodan harf tanlang, uzun izoh ichidan so‘z qidiring yoki kerakli ma’noga o‘ting. Izoh ichida `kitób` yoki `китоб` deb qidirsangiz, **kitob** ham topiladi. Matn o‘lchami, tungi rejim va ro‘yxatdagi qisqa izohlarni sozlang.
 - **Xatcho‘plar va tarix.** Saqlangan so‘zlar hamda oxirgi ko‘rilgan 200 ta maqola orasidan qidiring. Bu ro‘yxatlarni alohida tozalash mumkin.
 - **Boshqa ilovalar.** Izohni nusxalang yoki ulashing. Android 6 va undan yangi tizimlarda matn tanlash menyusidagi “Izohli lug‘atdan izlash” buyrug‘idan foydalaning.
+- **Tashqi klaviatura.** Android qurilmasida `Ctrl+1`, `Ctrl+2` va `Ctrl+3` tugmalari bilan **Lug‘at**, **Saqlangan** va **Tarix** bo‘limlariga o‘ting. Har bir bo‘lim oxirgi qidiruvni eslab qoladi. `Ctrl+L` qidiruv maydonini tanlaydi, `Ctrl+F` ochiq izohdan so‘z izlaydi, `Ctrl+D` xatcho‘p qo‘yadi yoki uni olib tashlaydi. iPhone va iPad qurilmalarida [⌘ tugmasidan foydalaning](ios/README.md#keyboard-shortcuts).
 
 <p>
   <img src="screenshots/android-tablet.png" width="68%" alt="Android planshetida yonma-yon ochilgan so‘zlar ro‘yxati va izoh">
@@ -32,7 +35,7 @@ Ilova xatcho‘plar, tarix va sozlamalarni qurilmangizda saqlaydi. Bu ma’lumot
 
 ## Lug‘at tarkibi
 
-Ushbu nashrda **32 577 ta lug‘at maqolasi** va **31 708 ta alohida yozilish shakli** bor. Ayrim so‘zlar bir xil yozilsa ham, alohida maqolalarda berilgan. Qidiruv 12 845 ta qo‘shimcha yozilish variantini ham taniydi.
+Ushbu versiyada **32 662 ta lug‘at maqolasi** va **31 734 ta alohida yozilish shakli** bor. Ayrim so‘zlar bir xil yozilsa ham, alohida maqolalarda berilgan. Qidiruv 12 908 ta qo‘shimcha yozilish variantini ham taniydi.
 
 Masalan, **ogirlik** deb yozsangiz, **og‘irlik** va **o‘g‘irlik** so‘zlari ko‘rinadi. Qidiruvda **ş**, **ç**, **ö** va **ğ** harflarini ham ishlatish mumkin.
 
@@ -60,7 +63,7 @@ Open [IzohliLugat.xcodeproj](ios/IzohliLugat.xcodeproj) in Xcode and select the 
 
 ### Dictionary checks
 
-Use Python 3.10 or newer and a JDK. Source verification requires the [two historical Git commits](docs/lexicon.md#source-material).
+Use Python 3.10 or newer and JDK 21. When `swiftc` is available the suite also checks the iOS spelling rules and reader highlights. Source verification requires the [two historical Git commits](docs/lexicon.md#source-material).
 
 ```sh
 python3 tools/lexicon.py

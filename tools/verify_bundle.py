@@ -4,9 +4,11 @@
 import argparse
 from hashlib import sha256
 from pathlib import Path
+import plistlib
 import re
 import subprocess
 import xml.etree.ElementTree as ET
+from xml.parsers.expat import ExpatError
 import zipfile
 
 
@@ -55,6 +57,19 @@ def check_signature(bundle, source, certificate):
     print('The signing certificate and all signed files match the expected release.')
 
 
+def accepts(node, action, category, mime=None):
+    """An action and its category must belong to the same intent filter."""
+    for intent in node.findall('intent-filter'):
+        actions = {x.get(ANDROID + 'name') for x in intent.findall('action')}
+        categories = {x.get(ANDROID + 'name') for x in intent.findall('category')}
+        types = {x.get(ANDROID + 'mimeType') for x in intent.findall('data')}
+        if ('android.intent.action.' + action in actions
+                and 'android.intent.category.' + category in categories
+                and (mime is None or mime in types)):
+            return True
+    return False
+
+
 def check_manifest(manifest):
     config = (ROOT / 'app/build.gradle').read_text(encoding='utf-8')
 
@@ -81,10 +96,61 @@ def check_manifest(manifest):
                   if x.get(ANDROID + 'name') == PACKAGE + '.SplashActivity'), None)
     check(alias, 'targetActivity', PACKAGE + '.MainActivity')
     check(alias, 'exported', 'true')
+    require(accepts(alias, 'MAIN', 'LAUNCHER'), 'Missing launcher intent on the original shortcut')
+    activity = next((x for x in app.findall('activity')
+                     if x.get(ANDROID + 'name') == PACKAGE + '.MainActivity'), None)
+    check(activity, 'exported', 'true')
+    require(accepts(activity, 'PROCESS_TEXT', 'DEFAULT', 'text/plain'), 'Missing selected-text lookup')
     for permission in manifest:
         if permission.tag.startswith('uses-permission'):
             check(permission, 'name', PACKAGE + '.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION')
     print(f"{PACKAGE} {setting('versionName')} ({setting('versionCode')}), API 21–{setting('targetSdk')}")
+
+
+def ios_versions():
+    project = (ROOT / 'ios/IzohliLugat.xcodeproj/project.pbxproj').read_text(encoding='utf-8')
+    values = []
+    for setting in ('MARKETING_VERSION', 'CURRENT_PROJECT_VERSION'):
+        matches = set(re.findall(r'^\s*' + setting + r'\s*=\s*"?([\d.]+)"?;', project, re.M))
+        require(len(matches) == 1, f'Expected one {setting} in the iOS project')
+        values.append(matches.pop())
+    return tuple(values)
+
+
+def check_ios(path, digest):
+    version, build = ios_versions()
+    with zipfile.ZipFile(path) as archive:
+        names = archive.namelist()
+        require(len(names) == len(set(names)), f'Duplicate archive path in {path.name}')
+        books = [n for n in names if n.endswith('.app/dictionary.sqlite')]
+        require(len(books) == 1 and sha256(archive.read(books[0])).digest() == digest,
+                f'Unexpected iOS dictionary in {path.name}')
+        app = books[0].removesuffix('dictionary.sqlite')
+        for file in ('Info.plist', 'PrivacyInfo.xcprivacy', 'IzohliLugat'):
+            require(app + file in names and archive.getinfo(app + file).file_size > 0,
+                    f'Missing {file} in {path.name}')
+        try:
+            info = plistlib.loads(archive.read(app + 'Info.plist'))
+            privacy = plistlib.loads(archive.read(app + 'PrivacyInfo.xcprivacy'))
+        except (plistlib.InvalidFileException, ValueError, ExpatError) as error:
+            raise SystemExit(f'Invalid property list in {path.name}') from error
+        require(isinstance(info, dict), f'Invalid Info.plist in {path.name}')
+        expected = {
+            'CFBundleIdentifier': PACKAGE, 'CFBundleExecutable': 'IzohliLugat',
+            'CFBundleShortVersionString': version, 'CFBundleVersion': build,
+            'MinimumOSVersion': '15.0', 'UIDeviceFamily': [1, 2],
+        }
+        for key, value in expected.items():
+            require(info.get(key) == value, f'Unexpected {key} in {path.name}. Expected {value}')
+        platforms = info.get('CFBundleSupportedPlatforms')
+        require(platforms in (['iPhoneOS'], ['iPhoneSimulator']), f'Unexpected platform in {path.name}')
+        if path.suffix.lower() == '.ipa':
+            require(platforms == ['iPhoneOS'], 'An IPA must contain a device build')
+            require(re.fullmatch(r'Payload/[^/]+\.app/', app), 'Missing app in the IPA Payload folder')
+        source = (ROOT / 'ios/IzohliLugat/PrivacyInfo.xcprivacy').read_bytes()
+        require(privacy == plistlib.loads(source),
+                f'Unexpected privacy manifest in {path.name}')
+    print(f'{path.name} {version} ({build}), {platforms[0]}')
 
 
 def main():
@@ -93,7 +159,7 @@ def main():
     parser.add_argument('--bundletool', type=Path, required=True, help='Local bundletool-all JAR')
     parser.add_argument('--certificate', type=Path, help='Public upload certificate (PEM or DER)')
     parser.add_argument('--unsigned', type=Path, help='Pre-signing copy of the same bundle')
-    parser.add_argument('--ios', type=Path, action='append', default=[], help='Simulator ZIP or IPA')
+    parser.add_argument('--ios', type=Path, action='append', default=[], help='Simulator ZIP, archive ZIP or IPA')
     args = parser.parse_args()
     if bool(args.unsigned) != bool(args.certificate):
         parser.error('Use --unsigned together with --certificate')
@@ -114,10 +180,7 @@ def main():
             require(files[f'base/res/mipmap-{density}-v4/{image}'] == sha256(source.read_bytes()).digest(),
                     f'Unexpected launcher asset {source}')
     for path in args.ios:
-        with zipfile.ZipFile(path) as archive:
-            books = [n for n in archive.namelist() if n.endswith('.app/dictionary.sqlite')]
-            require(len(books) == 1 and sha256(archive.read(books[0])).digest() == digest,
-                    f'Unexpected iOS dictionary in {path.name}')
+        check_ios(path, digest)
     print('Dictionary SHA-256', digest.hex())
     if args.certificate:
         check_signature(args.bundle, args.unsigned, args.certificate)
