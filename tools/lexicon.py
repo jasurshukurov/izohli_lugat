@@ -60,21 +60,44 @@ _REMOVED = {1, 1984, 15677, 16447}
 _ALIASES = {
     # Attested participles where a longer heading (e.g. bilganicha) would
     # otherwise hide the verb before fallback suggestions could be shown.
-    484: ["aytgan"], 3315: ["bilgan"], 4703: ["chiniqqan"],
+    484: ["aytgan"], 3315: ["bilgan", "bilmadim", "bilmasam"], 4703: ["chiniqqan"],
     16582: ["o‘lgan"], 50269: ["o‘lgan"], 19798: ["qaragan"], 20950: ["qolgan"],
     21539: ["ranjigan"], 24387: ["sudlangan"], 27051: ["turgan"], 27375: ["topgan"],
     # Attested alternate forms and greetings that lead to the same definition.
     326: ["ajdahor"], 577: ["assalomu alaykum", "va alaykum assalom"],
     4669: ["chilton"], 7591: ["fojea"], 8009: ["g‘oyat"], 10899: ["jayron"],
     16878: ["o‘g‘irlik"], 20820: ["qichishish"], 24171: ["sog‘liq"],
-    24748: ["sinchiklab"], 24955: ["sovutgich"], 25913: ["tasbih"], 25941: ["tadbiq"],
-    26063: ["ta’minlash"], 29184: ["xoksor"], 29185: ["xoksorlik"], 50418: ["tasbih"],
+    24748: ["sinchiklab"], 24955: ["sovutgich"], 25525: ["echkisoqol"],
+    25913: ["tasbih"], 25941: ["tadbiq"], 26063: ["ta’minlash"], 26251: ["tintish"],
+    29184: ["xoksor"], 29185: ["xoksorlik"], 50418: ["tasbih"],
     3314: ["b"], 7439: ["fermentlar"], 7498: ["filo-"], 10360: ["in’eksiya", "in’yeksiya"],
     11375: ["juzv"], 12690: ["konfutsiylik"], 14544: ["medalon"],
     13934: ["mayit"],
     15985: ["nevr-", "neyro-"], 17217: ["oktyabr"], 17121: ["n"], 18072: ["pavilon"],
     19113: ["pochtalon"], 23118: ["sad"], 23802: ["sentyabr"], 25771: ["taralabedod"],
     26221: ["timirskilanmoq"], 29883: ["yeyimlik"], 40538: ["zildek"], 50015: ["o'zbekiston"],
+    # Printed headwords with optional endings, and alternate forms in the examples.
+    1155: ["АРШ(2)"], 1990: ["БАХАЁЛ(ГА)"],
+    9031: ["hayfkim"], 9983: ["ilashimlik"], 10208: ["industrlashmoq"],
+    11373: ["jujuncha"], 12469: ["kodlashtirish"], 16894: ["obijo‘sh"],
+    26305: ["tiriklayin"], 26489: ["tokaygacha"], 28871: ["xaliliy"], 40553: ["jlovchilar"],
+    # Printed alternatives that share a heading or a numbered meaning.
+    4493: ["changdovul"], 6227: ["dorulfunun"], 9356: ["haqqast rost"],
+    15540: ["mushtdek"], 16968: ["obu taom"], 17492: ["opium"],
+    18432: ["pasterizatsiya"], 23805: ["senora"], 23992: ["sigaret"], 29037: ["xemo-"],
+    # References to expressions defined inside the article, without their own heading.
+    2702: ["boy bermoq", "sir boy bermoq"],
+    7270: ["falon-pismadon", "falon-piston", "falon-tugun"],
+    8852: ["go‘rdami", "go‘rnimi"],
+    11300: ["jon saqlamoq", "jondan to‘ymoq", "jonini koyitmoq"],
+    11811: ["tinchlik kaptari"], 12898: ["ko‘zingga qara"], 13955: ["maymun yili"],
+    17512: ["oppog‘im"], 19408: ["qabilida", "qabilidan"],
+    23993: ["sigir yili"], 29989: ["yo pirim"],
+    50036: ["qovog‘idan qor yog‘adi"],
+    50097: ["xush yoqmoq"], 50290: ["o‘pkasi yo‘q"], 50300: ["qaddini yoy qilmoq"],
+    50395: ["tuf deb tugmoq"], 50414: ["kindik qoni to‘kilgan yer"],
+    50669: ["shira bog‘lamoq"], 50670: ["shaytonga dars beradi"],
+    50673: ["sazosini qaytarmoq"], 50679: ["qildan qiyiq axtarmoq"],
 }
 
 
@@ -188,21 +211,39 @@ def _split_headings(raw, entries):
 
 
 def _restore_page_order(raw):
-    # The three scanned runs beginning on pages 295, 345 and 395 are
-    # interleaved. Keep the original entry IDs and reattach both fragments.
-    price, guard, thicken = 20239, 21119, 20636
-    price_text, cut1, guard_tail = raw[price][1].partition("\f\n345 o'sha")
-    guard_text, cut2, thicken_tail = raw[guard][1].partition("\f\n395 ur")
-    thicken_text, cut3, footer = raw[thicken][1].partition("\f\n295 5).")
-    if not (cut1 and cut2 and cut3 and not footer.strip()
-            and price_text.rstrip().endswith("qimmatsirab olmadi.")
-            and guard_text.rstrip().endswith("qirtishlab to")
-            and guard_tail.lstrip().startswith("zaladi. Go'riston")
-            and thicken_tail.lstrip().startswith("Ko'nglimda, bola-chaqalik")):
-        raise ValueError("Unexpected page boundaries in the Q section")
-    raw[price] = raw[price][0], price_text.rstrip()
-    raw[guard] = raw[guard][0], guard_text.rstrip() + guard_tail.lstrip()
-    raw[thicken] = raw[thicken][0], thicken_text.rstrip() + " " + thicken_tail.lstrip()
+    # Several 50-page runs were scanned out of sequence. At each boundary
+    # the OCR row owns its opening and a different article owns the tail.
+    # Check BOTH edges, including empty footers, before moving any text.
+    # Each tuple lists the row, last words, page header, first words after
+    # the header, intended recipient and joiner (no space inside a word).
+    boundaries = (
+        (20239, "qimmatsirab olmadi.", "345 o'sha", "zaladi. Go'riston", 21119, ""),
+        (20636, "hol-jonimga qo'ymasdi.", "295 5).", "", 20239, ""),
+        (21119, "qirtishlab to", "395 ur", "Ko'nglimda, bola-chaqalik", 20636, " "),
+        (24110, "tekis yuzada.. harakat", "557", "inson xususiy mulkdan", 25114, " "),
+        (24650, "muomalaligini buxorolik", "507", "lanishi bilan boshqa", 24110, ""),
+        (25114, "shi Sotsializmda", "", "larning nozik gapligi", 24650, ""),
+        (26149, "tilga olinadi", "89 5)", "ko'rayotgandek, unga", 26952, " "),
+        (26523, "chamadonni tashlab", "39 9252", "gan bo'ldi. O. Mo'minov", 26149, ""),
+        (26952, "hamsuhbatini birinchi marta", "189 5).", "", 27722, ""),
+        (27305, "yo'l bo'yidagi kattakon", "739", "yuborayozdim.", 26523, " "),
+        (27722, "qizil olmar.", "299 uz.", "to'ngakda o'tirgan", 27305, " "),
+    )
+    beginnings, endings = {}, {}
+    for i, suffix, header, prefix, target, joiner in boundaries:
+        start, cut, rest = raw[i][1].partition("\f")
+        start, rest = start.rstrip(), rest.lstrip()
+        tail = rest[len(header):].lstrip()
+        if (not cut or "\f" in rest or not start.endswith(suffix) or not rest.startswith(header)
+                or (not tail.startswith(prefix) if prefix else bool(tail))
+                or i in beginnings or target in endings):
+            raise ValueError(f"Unexpected page boundary at {i}")
+        beginnings[i] = start
+        endings[target] = joiner + tail
+    if beginnings.keys() != endings.keys():
+        raise ValueError("Unpaired page boundaries")
+    for i in beginnings:
+        raw[i] = raw[i][0], beginnings[i] + endings[i]
 
 
 def _restore_ocr(raw, restored):
@@ -234,10 +275,11 @@ def _restore_ocr(raw, restored):
     # OCR cut some headwords at internal punctuation or stored part of the
     # heading on the following line. Keep the complete spelling on its own.
     for i, piece in {
-        6746: "(O)PAYVANDChI", 7498: "FILO-", 9955: "YuZLAMAChI", 11375: "JUZV", 12690: "(ChI)LIK",
+        6746: "(O)PAYVANDChI", 7498: "FILO-", 9955: "YuZLAMAChI", 9983: "(K)",
+        10208: "(IYa)LAShMOQ", 11375: "JUZV", 12469: "(TIRISh)", 12690: "(ChI)LIK",
         15932: "NAMO", 15985: "NEVR(O)-, NEYRO-", 17623: "ORFO-", 17630: "ORTO-",
         19437: "QAVAT", 20145: "QIYMA:", 21348: "MOQ", 23118: "(D)",
-        25771: "(L)ABEDOD", 26221: "(R)SKILANMOQ", 26889: "TETRA-",
+        25771: "(L)ABEDOD", 26221: "(R)SKILANMOQ", 26305: "(IN)", 26889: "TETRA-", 28871: "(Y)",
         29883: "MLIK", 30046: "QISh",
     }.items():
         text = entries[i].text.lstrip()
@@ -271,6 +313,25 @@ def apply_readings(entries, changes):
         entry.text = entry.text.replace(before, after, 1)
 
 
+def _supplements():
+    for i, word, text, url in _read("supplements.tsv", "entry_id latin latin_def source"):
+        yield int(i), word, text.replace(r"\n", "\n"), url
+
+
+def format_dialogue(text):
+    """Space dialogue dashes without changing affixes, ranges or etymologies."""
+    note = _NOTE.match(text)
+    start = note.end() if note else 0
+    body = text[start:]
+    # A new speaker follows a complete sentence or a bracketed speaker label.
+    body = re.sub(r"(?m)(?:^|(?<=[.!?;:…)\]] ))[-–—] *(?=[A-Z])", "— ", body)
+    # An attribution may interrupt a sentence. Keep attached suffixes such
+    # as the -sa in "agar, -sa" distinct from this punctuation.
+    body = re.sub(r"(?<=[,!?…]) *(?:[–—] *|- +)(?=[a-zA-Z(])", " — ", body)
+    body = re.sub(r"(?<=[.:])[–—] *(?=[A-Z])", " — ", body)
+    return text[:start] + body
+
+
 def recover(source, legacy):
     raw = {i: (w, d) for i, w, d in source.execute(
         "SELECT id, latin, latin_def FROM izohli ORDER BY id"
@@ -288,14 +349,16 @@ def recover(source, legacy):
         sequence = iter(range(1, len(expected.split(",")) + 1))
         body = number.sub(lambda _: f"{next(sequence)}.", body)
         entry.text = (note + "] " if note else "") + body
-    for i, word, text, source_url in _read("supplements.tsv", "entry_id latin latin_def source"):
-        i = int(i)
+    for i, word, text, source_url in _supplements():
         if i in entries or not 50001 <= i <= 50999 or not source_url.startswith("https://"):
             raise ValueError(f"Invalid supplement {i}")
         entries[i] = Entry(word, text)
-    for i, names in {**_ALIASES, **redirects}.items():
-        entries[i].aliases.update(names)
+    for source_aliases in (_ALIASES, redirects):
+        for i, names in source_aliases.items():
+            entries[i].aliases.update(names)
     apply_readings(entries, _read("readings.tsv", "entry_id latin before after"))
+    for entry in entries.values():
+        entry.text = format_dialogue(entry.text)
 
     # Existing bookmarks used a literal headword. Check the two complete
     # vocabularies, including the original Cyrillic and OCR spellings.
@@ -330,22 +393,30 @@ def serialize(db, entries):
 
 
 _NOTE = re.compile(r"^\[[^\]\n]{1,220}\] (?=\S)")
-_SENSE = re.compile(r"^(?:[a-z‘’]{1,6}\. ){0,4}([1-9]\d?)[.)](?= )", re.M)
+# Keep the same printed grammatical prefixes as both DefinitionText readers.
+_LABEL = (r"(?:(?:[a-z‘’]{1,9}\.){1,2}|[1-3]-sh\.|ot,?|son"
+          r"|kam qo‘ll\.|dona son|\([^()\n]{1,110}\))")
+_SENSE = re.compile(r"^(?:" + _LABEL + r" ){0,5}([1-9][0-9]?)[.)](?= )", re.M)
+_UNPUNCTUATED_SENSE = re.compile(r"^(?:" + _LABEL + r" ){0,5}1 [A-Z][a-z]", re.M)
 _BAD_LAYOUT = re.compile(
-    r"""[\x00-\x09\x0b-\x1f\x7f\ufffd'"]|[‘’]{2}|\(\)|"""
-    r"\n{3,}|(?<!\n)\n(?!\n)| \n|\n |  |%n|"
+    r"""[\x00-\x09\x0b-\x1f\x7f-\x9f\u00ad\u200b\ufeff\ufffd'"]|[‘’]{2}|\(\)|"""
+    r"\n{3,}|(?<!\n)\n(?!\n)| \n|\n |  |%n|\\|"
+    r"[:;]{2}|[.!?…»”] [a-z]\n\n|(?<=[a-z‘’])\)[12](?=[ ,.;:!?])|"
+    r"[–—]{2}|[-–—]{5,}|(?m:^[-–—]{2,}$|^[1-9]\d?(?:[:;] |…)|\. ?[-–—,;:]+$)|"
     r"(?<![oOgG])‘|[oOgG]’|\bY3M|\bYTA\b|O.zbek tilining izohli lu.ati"
 )
 _SUBPOINT = re.compile(r"\b(?:[1-9]\d?|[abvdgej])$")
+_QUOTE_PAIRS = {"»": "«", "”": "“"}
 
 
 def validate_entry(i, word, text):
     if (not word or not re.fullmatch("[a-zA-Z‘’ -]+", word) or word != word.strip()
-            or "  " in word or re.search("(?<![oOgG])‘", word) or not normalize(word)):
+            or not re.search("[a-zA-Z]", word) or "  " in word
+            or re.search("(?<![oOgG])‘|[‘’]{2}", word) or not normalize(word)):
         raise ValueError(f"Invalid headword {i}: {word!r}")
     if not text or not text.strip():
         raise ValueError(f"Missing explanation for {i}: {word}")
-    if text != text.strip() or _BAD_LAYOUT.search(text):
+    if text != text.strip() or text[-1] not in ".!?…»”" or _BAD_LAYOUT.search(text):
         raise ValueError(f"Broken formatting at {i}: {word}")
     if unicodedata.normalize("NFC", word + text) != word + text:
         raise ValueError(f"Unexpected Unicode at {i}")
@@ -355,42 +426,70 @@ def validate_entry(i, word, text):
             raise ValueError(f"Broken opening note at {i}: {word}")
     if "(" in text or ")" in text:
         depth = 0
-        for match in re.finditer(r"[()]", text):
+        for match in re.finditer(r"[()]|\n\n", text):
             if match[0] == "(":
                 depth += 1
+            elif match[0] == "\n\n":
+                if depth:
+                    raise ValueError(f"Parenthesis crosses paragraphs at {i}: {word}")
             elif depth:
                 depth -= 1
             elif not _SUBPOINT.search(text, max(0, match.start() - 3), match.start()):
                 raise ValueError(f"Unexpected closing parenthesis at {i}: {word}")
         if depth:
             raise ValueError(f"Unclosed parenthesis at {i}: {word}")
-    if "«" in text or "»" in text:
-        depth = 0
-        for mark in re.findall("[«»]", text):
-            depth += 1 if mark == "«" else -1
-            if depth < 0:
-                break
-        if depth != 0:
-            raise ValueError(f"Unbalanced quotation marks at {i}: {word}")
+    quotes = []
+    for mark in re.findall("[«»“”]", text):
+        if mark in "«“":
+            quotes.append(mark)
+        elif not quotes or quotes.pop() != _QUOTE_PAIRS[mark]:
+            raise ValueError(f"Mismatched quotation marks at {i}: {word}")
+    if quotes:
+        raise ValueError(f"Unclosed quotation marks at {i}: {word}")
     body = _NOTE.sub("", text)
     if not re.search("[a-zA-Z]", body):
         raise ValueError(f"Missing explanation after note at {i}: {word}")
-    markers = [int(match[1]) for match in _SENSE.finditer(body)]
+    if _UNPUNCTUATED_SENSE.search(body):
+        raise ValueError(f"Unpunctuated sense marker at {i}: {word}")
+    markers = []
+    for match in _SENSE.finditer(body):
+        # The two line feeds between paragraphs follow the last printed character.
+        if match.start() and body[match.start() - 3] not in ".!?…»”":
+            raise ValueError(f"Unfinished paragraph before sense at {i}: {word}")
+        markers.append(int(match[1]))
+    if len(markers) == 1:
+        raise ValueError(f"Isolated sense marker at {i}: {word}")
     if markers and markers != list(range(1, len(markers) + 1)):
         raise ValueError(f"Non-consecutive sense markers at {i}: {word} {markers}")
 
 
-def validate_references(rows):
-    """Resolve entries consisting solely of 'q. word.' or 'ayn. word.'."""
-    simple = re.compile(r"(?:q|ayn)\. ([a-z‘’\-]+)\.")
+def validate_references(rows, aliases=()):
+    """Check complete redirects and single-word pointers inside longer articles."""
+    pointer = r"(?:q|ayn)\. ([a-zA-Z‘’\-]+)(?: [IVX]{1,5})?(?: [1-9]\d?(?:[–-][1-9]\d?)?)?"
+    simple = re.compile(r"(?:[a-z‘’]{1,7}\. ){0,6}" + pointer + r"\.")
+    inline = re.compile(r"(?<![\w‘’])" + pointer
+                        + r"( [1-9]\d?)?(?=[.,;:!?»”)]| \(yana q\. |\n\n|$)")
+    broken = re.compile(r"(?<![\w‘’])(?:q|ayn)\.(?:\n\n| (?:q|ayn)\. )")
     known = set()
     pending = {}
+    embedded = {}
     for i, word, text in rows:
-        redirect = simple.fullmatch(_NOTE.sub("", text))
+        body = _NOTE.sub("", text)
+        if broken.search(body):
+            raise ValueError(f"Broken reference at {i}: {word}")
+        redirect = simple.fullmatch(body)
         if redirect:
-            pending[i] = (word, redirect[1])
+            pending[i] = (word.lower(), redirect[1].lower())
         else:
-            known.add(word)
+            known.add(word.lower())
+            for match in inline.finditer(body):
+                # These identify agriculture and the genitive case.
+                if match[0] in ("q. x", "q. k") and body[match.end():].startswith("."):
+                    continue
+                # Printed I 3 was sometimes scanned as two Arabic numbers.
+                if match[2]:
+                    raise ValueError(f"Malformed reference at {i}: {match[0]}")
+                embedded.setdefault(match[1].lower(), i)
     # An entry can point through another reference. One complete homonym
     # provides a target even when other entries with that name are aliases.
     while pending:
@@ -400,6 +499,12 @@ def validate_references(rows):
         for i in reachable:
             word, _ = pending.pop(i)
             known.add(word)
+    # Phrases defined inside a longer article may have an indexed alias.
+    # An alias alone must never hide a missing or circular complete redirect.
+    known.update(alias.lower() for alias in aliases)
+    missing = {target: i for target, i in embedded.items() if target not in known}
+    if missing:
+        raise ValueError(f"Missing inline cross-references (target to entry ID): {missing}")
 
 
 def _validate_coverage(db):
@@ -416,11 +521,11 @@ def _validate_coverage(db):
         if not 40001 <= int(i) < 50000 or int(i) in expected or headings.get(int(i)) != word:
             raise ValueError(f"Missing or stale split {i}: {word}")
         expected.add(int(i))
-    for i, word, text, _ in _read("supplements.tsv", "entry_id latin latin_def source"):
-        found = db.execute("SELECT latin_def FROM izohli WHERE id=?", (int(i),)).fetchone()
-        if (int(i) in expected or headings.get(int(i)) != word or not found or found[0] != text):
+    for i, word, text, _ in _supplements():
+        found = db.execute("SELECT latin_def FROM izohli WHERE id=?", (i,)).fetchone()
+        if i in expected or headings.get(i) != word or not found or found[0] != text:
             raise ValueError(f"Missing or stale supplement {i}: {word}")
-        expected.add(int(i))
+        expected.add(i)
     for i, word in _read("primary.tsv", "entry_id latin"):
         if headings.get(int(i)) != word:
             raise ValueError(f"Priority refers to missing headword {i}: {word}")
@@ -436,7 +541,8 @@ def validate(db):
     if db.execute("PRAGMA foreign_key_check").fetchone():
         raise ValueError("Broken alias link")
     _validate_coverage(db)
-    validate_references(db.execute("SELECT id, latin, latin_def FROM izohli ORDER BY id"))
+    validate_references(db.execute("SELECT id, latin, latin_def FROM izohli ORDER BY id"),
+                        (word for word, in db.execute("SELECT word FROM alias")))
     digest = hashlib.sha256()
     seen = set()
     total = 0

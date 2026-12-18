@@ -203,6 +203,7 @@ entry_id	before	after
 5633	deduktsiya	deduksiya
 5636	dez	dez-
 5640	dezinsektsiya	dezinseksiya
+5641	ddt	DDT
 5643	dezinfektsiya	dezinfeksiya
 5644	dezinfektsiyalamoq	dezinfeksiyalamoq
 5647	dekabrb	dekabr
@@ -711,6 +712,7 @@ entry_id	before	after
 10159	inventarb	inventar
 10203	induktsion	induksion
 10204	induqtsiya	induksiya
+10208	industr	industriyalashmoq
 10210	inertsiya	inersiya
 10211	inertsiyali	inersiyali
 10218	injirea	injirg‘a
@@ -752,6 +754,7 @@ entry_id	before	after
 10563	ital‘yanlar	italyanlar
 10564	ital‘yancha	italyancha
 10566	itbaliqk	itbaliq
+10572	itirqikxi	itirqini
 10575	itmushuk	it-mushuk
 10586	itolei	itolg‘i
 10587	itoeiz	itog‘iz
@@ -1196,6 +1199,7 @@ entry_id	before	after
 13882	majmaeril	majmag‘il
 13900	mazabemaza	maza-bemaza
 13902	mazamatra	maza-matra
+13934	may	mayyit
 13937	maydachuyda	mayda-chuyda
 13993	makro	makro-
 13997	makrokursatkich	makroko‘rsatkich
@@ -1456,6 +1460,7 @@ entry_id	before	after
 16855	o'qishyozish	o‘qish-yozish
 16865	o'qtino'qtin	o‘qtin-o‘qtin
 16875	o'g'ilqiz	o‘g‘il-qiz
+16894	ob	objo‘sh
 16934	oblastb	oblast
 16949	obotash	ob-otash
 16959	obrudor	obro‘dor
@@ -2073,6 +2078,7 @@ entry_id	before	after
 21009	qoponeich	qopong‘ich
 21016	qopqop	qop-qop
 21017	qopqoronei	qop-qorong‘i
+21021	qor	qoraqo‘tir
 21048	qorakulchi	qorako‘lchi
 21056	qoramaqora	qorama-qora
 21057	qoramariz	qoramag‘iz
@@ -2329,6 +2335,7 @@ entry_id	before	after
 22738	shovshuv	shov-shuv
 22739	shovshuvli	shov-shuvli
 22740	shovshuvsiz	shov-shuvsiz
+22741	shovqin	shovqin-suron
 22744	shovqinsuronli	shovqin-suronli
 22784	sholshol	shol-shol
 22785	sholeom	sholg‘om
@@ -3268,6 +3275,7 @@ entry_id	before	after
 29984	echiq	yechiq
 29985	echmoq	yechmoq
 29986	echtirmoq	yechtirmoq
+29987	yop	yo
 29990	yotutf	yo
 30002	yovyov	yov-yov
 30017	yovyaroq	yov-yaroq
@@ -3372,6 +3380,8 @@ entry_id	before	after
 30509	yigityalang	yigit-yalang
 30510	yignia	yigna
 30532	yilra	yilg‘a
+30540	yirilmoq	yig‘ilmoq
+30544	yiriq	yig‘iq
 30547	yiroqyovuq	yiroq-yovuq
 30551	yirtiqyamoq	yirtiq-yamoq
 30560	yiyoi	yig‘i
@@ -3379,6 +3389,7 @@ entry_id	before	after
 30565	yieindi	yig‘indi
 30566	yirinchoq	yig‘inchoq
 30567	yirichi	yig‘ichi
+30570	yiriqlik	yig‘iqlik
 30576	yierma	yig‘ma
 30577	yiemoq	yig‘moq
 30578	yienamoq	yig‘namoq
@@ -3449,5 +3460,3 @@ entry_id	before	after
 31124	zo'rmazo'raki	zo‘rma-zo‘raki
 31125	zo'rea	zo‘rg‘a
 31126	zo'reatdan	zo‘rg‘atdan
-22741	shovqin	shovqin-suron
-13934	may	mayyit

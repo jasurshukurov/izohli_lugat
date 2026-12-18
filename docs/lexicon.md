@@ -5,12 +5,13 @@ bundle without downloading word lists or contacting a dictionary service.
 A row represents a headword with one or more related senses. Homonyms have
 separate rows and IDs, so the row count includes repeated spellings.
 
-The current release contains **32,577 entries** for **31,708 distinct
-spellings**, plus 12,845 aliases. It restores 552 headings previously
-embedded in other definitions and 340 earlier entries, with 583 new
-supplementary senses. The editorial files include 3,452 guarded headword
-changes, 1,248 reviewed opening notes and 716 targeted source corrections.
-Another 11,093 changes to normalized passages cover 7,278 entries.
+The dictionary in this branch contains **32,662 entries** for **31,734 distinct
+spellings**, plus 12,908 aliases. It restores 559 headings previously
+embedded in other definitions and 340 earlier entries, with 661 supplementary
+articles. The editorial files include 3,461 guarded headword changes,
+1,248 reviewed opening notes and 728 corrections to source passages.
+The 21,892 changes in `readings.tsv` cover 11,477 entries. A passage can
+require several edits.
 
 ## Source material
 
@@ -52,6 +53,52 @@ label for [toriy](https://izoh.uz/word/toriy) was omitted.
 A two-way pointer between *semitologiya* and *somiyshunoslik* was resolved
 using the neighboring *somiyshunos* entry and the cited *semitolog* gloss.
 
+### Corrections since Android 4.0
+
+The revised book retains all 32,577 IDs, 12,845 alias pairs and 37,205
+search keys from 4.0. It adds 85 articles. Nine saved headings change,
+each with the old spelling kept as a search alias. The definitions of
+8,419 existing IDs change, including punctuation and spacing. The IDs of
+the other headings keep their relative order in the index.
+
+Seven more headings were embedded in other articles.
+The new entry [*j-lovchilar*](https://lib.utu-ranch.uz/media/files/2024/08/22/OZBEK_TILINING_OQUV_IMLO_LUGATI.pdf#page=153)
+starts where *jihozlamoq* ended, and [*nas*](https://uz.wiktionary.org/w/index.php?oldid=614266)
+was split from *naryad*. The other five are [*ko‘paytma*](https://uz.wiktionary.org/w/index.php?oldid=573619),
+[*xay*](https://ziyouz.com/books/uzbek_tilining_izohli_lugati/O%27zbek%20tilining%20izohli%20lug%27ati%20-%20X.pdf#page=8), [*yoshlay*](https://api.ziyonet.uz/uploads/books/696768/5b06894adc745.pdf?8a3rmFpDmPT0SjykcXPlt=#page=60),
+[*do‘q*](https://uz.wiktionary.org/w/index.php?oldid=638091) and [*xo‘sh*](https://uz.wiktionary.org/w/index.php?oldid=607429).
+A heading broken across the headword and definition
+is now [*industriyalashmoq*](https://imlo.uz/uz/word/industriyalashmoq).
+The search index also accepts *industrlashmoq* and the old label *industr*.
+
+Saved entries follow their original definition. For example, ID 30544
+contains the examples [*yig‘iq soch* and *yig‘iq gap*](https://izoh.uz/word/yig%E2%80%98iq).
+It now displays *yig‘iq*. Its old heading [*yiriq*](https://izoh.uz/word/yiriq)
+has its own entry for a split or crack. Searching *yiriq* shows that
+definition first and keeps the previous match available. The same distinction
+applies to *yig‘ilmoq* and [*yirilmoq*](https://uz.wiktionary.org/w/index.php?oldid=596752).
+The two senses of [*objo‘sh*](https://uz.wiktionary.org/w/index.php?oldid=578382)
+also retain their original ID and can be found with *obijo‘sh*.
+The original example under ID 29987 belongs to [*yo*](https://uz.wiktionary.org/w/index.php?oldid=596777).
+The earlier label *yop* still finds it. The split between [*qor*](https://ziyouz.com/books/uzbek_tilining_izohli_lugati/O%27zbek%20tilining%20izohli%20lug%27ati%20-%20Q.pdf#page=141)
+and [*qoraqo‘tir*](https://ziyouz.com/books/uzbek_tilining_izohli_lugati/O%27zbek%20tilining%20izohli%20lug%27ati%20-%20Q.pdf#page=147) keeps the latter under ID 21021.
+Two older articles about [braiding](https://uz.wiktionary.org/w/index.php?oldid=580260) both use *o‘rmoq*.
+They overlap in meaning but have different wording and examples. Both
+IDs, 16713 and 50416, still work in personal lists.
+
+Each correction in `readings.tsv` names the ID, headword and a passage
+that must occur exactly once at that step. This matters for *er* and *yer*,
+which can both be valid in the same article. The examples in
+[*uzatmoq*](https://uz.wiktionary.org/w/index.php?oldid=638884) describe
+marriage, while [*o‘lpon*](https://izoh.uz/word/o%E2%80%98lpon) refers to
+a tax on land. Other checks cover the fraction in
+[*chaksa*](https://izoh.uz/word/chaksa), the wording in
+[*koranda*](https://izoh.uz/word/koranda) and the examples under
+[*rostgo‘y*](https://izoh.uz/word/rostgo%E2%80%98y).
+Where surviving quotations disagree about a credit or the spelling of a
+title, the article keeps its own source reading. The automated checks below
+cannot establish the accuracy of every quotation or attribution.
+
 In the Q section, pages 295, 345 and 395 were out of sequence. The build
 reattaches the split examples to *qorovul* and *quyulmoq*, keeping the
 original IDs. Other recovered headings include *kuymanmoq*, *-oq* and
@@ -60,6 +107,35 @@ Two print credits were removed from *padarona* and *selsiy*. The source
 credits A. Madvaliyev as a coauthor of the former section and author of the
 latter section. Restored punctuation and speaker labels sometimes depend
 on context where both transcriptions were damaged.
+
+The same page-order check reassembles the ends of
+[*simob*](https://uz.wiktionary.org/w/index.php?oldid=634850), [*suhbatoro*](https://uz.wiktionary.org/w/index.php?oldid=589708) and
+[*sotsializm*](https://uz.wiktionary.org/w/index.php?oldid=612771) and a further sequence covering
+[*taqriz*](https://uz.wiktionary.org/w/index.php?oldid=620568), [*tikilmoq*](https://uz.wiktionary.org/w/index.php?oldid=591772),
+[*tolmoq*](https://uz.wiktionary.org/w/index.php?oldid=592309), [*to‘ngak*](https://uz.wiktionary.org/w/index.php?oldid=615098) and
+[*tumoq*](https://uz.wiktionary.org/w/index.php?oldid=593255). Each edge checks the exact words on both
+sides of a page break before moving the passage.
+
+Other checks cover the opening example of [*po‘stak*](https://uz.wiktionary.org/w/index.php?oldid=620841),
+the second meaning of [*ma’yus*](https://uz.wiktionary.org/w/index.php?oldid=626744), the subpoints of
+[*mudofaa qilmoq*](https://uz.wiktionary.org/w/index.php?oldid=618406) and the four distinct uses of
+[*yozmoq*](https://uz.wiktionary.org/w/index.php?oldid=640372). An example in *ter* retains the spelling
+*bilaan* found in the [printed quotation](https://ziyouz.com/books/uzbek_tilining_izohli_lugati/O%27zbek%20tilining%20izohli%20lug%27ati%20-%20T.pdf#page=132). Corrections of
+author and title readings include [Zafar Diyor](https://n.ziyouz.com/portal-haqida/xarita/o-zbek-ziyolilari/zafar-diyor-1912-1946),
+[T. Z. Zohidov](https://www.academy.uz/uz/page/pdf/zohidov-tesha-zohidovich#page=1),
+[Sadulla Siyoyev](https://ziyouz.uz/ozbek-nasri/sadulla-siyoyev/?lng=lat)
+and [*Ufq*](https://kitobxon.com/oz/kitob/ufq).
+
+The revised examples use the [Joule–Lenz law](https://journal.namspi.uz/articles_public_file/67dff07e1bc05c260810d57b895cf2f4.pdf#page=5),
+the chemical symbols [Na and N](https://izoh.uz/word/simvol),
+the historical [eighth century](https://til.uz/ru/soz/xalifalik/) and the
+[origin of the word *hamburger*](https://www.etymonline.com/word/hamburger).
+The planetary entries distinguish [the eight planets](https://science.nasa.gov/solar-system/planets/)
+from [Pluto's historical and current classifications](https://science.nasa.gov/dwarf-planets/pluto/facts/).
+The supplementary meaning of [*sariq*](https://izoh.uz/word/sariq) describes
+[jaundice](https://www.nhs.uk/conditions/jaundice/). An earlier newspaper
+claim under *sarg‘ayma* is marked as a quotation. The letter in the
+*na’matak* example denotes [vitamin C](https://medlineplus.gov/druginfo/natural/839.html).
 
 The [Uzbek educational corpus](https://uzschoolcorpara.uz/uz/Dictionary?q=sovitkich)
 helped resolve temperature symbols in *sovitkich*. For *funt*, the weight
@@ -129,6 +205,7 @@ The schema has SQLite user version 1. The app stores user data separately.
 | alias(entry_id, word) | Old input strings, Cyrillic spellings and alternate forms |
 | browse(position, entry_id, initial, preview) | Uzbek alphabetical order, initial letter and one-based preview offset |
 | search(folded, normalized, entry_id, canonical) | Search with or without apostrophes, including Cyrillic input |
+| phrase(folded, entry_id, preview) | One-based character offset of an expression in the full article |
 
 The 2024 IDs survive spelling and text changes. Two title-page fragments
 and two redundant records were removed. Twenty other fragments were joined
@@ -143,6 +220,11 @@ For example, *assalomu alaykum* and *va alaykum assalom* both appear under
 *alaykum*. The source lists *sog‘liq* under *sog‘lik*, consistent with
 [the spelling redirect](https://uz.wiktionary.org/w/index.php?oldid=405571)
 and [the main entry](https://uz.wiktionary.org/w/index.php?oldid=621811).
+For 24 indexed expressions, both the search preview and the reader begin
+at the matching passage. For example, *ko‘zingga qara* starts at character
+6,343 of *ko‘z*. SQLite counts Unicode characters from one. The apps convert
+that position to a zero-based UTF-16 offset in the original text. An alias
+without a matching passage still opens the article normally.
 The search index preserves apostrophe placement so *og‘irlik* (weight) and
 [*o‘g‘irlik*](https://uz.wiktionary.org/w/index.php?oldid=605317) (under
 *o‘g‘irliq*) return different first results. Typing *ogirlik* offers both.
@@ -151,6 +233,23 @@ Search also accepts Ş, Ç, Ö and Ğ for sh, ch, o‘ and g‘, following the
 [alternative alphabet table](https://gov.uz/oz/nurota/pages/yangilangan-alifbo).
 These are input variants. The displayed headwords use the spellings of
 the dictionary and the [Uzbek spelling rules](https://imlo.uz/collections/ozbek-tilining-asosiy-imlo-qoidalari).
+
+Both apps remove quotation marks, surrounding sentence punctuation and
+stress accents when looking up pasted words. This happens before converting
+an initial Cyrillic *е*, so *‘ер’* finds *yer*. An indexed spelling such as
+*БЕГИМ:* keeps its literal match. The final apostrophe in *yog‘* and the
+hyphen in *avto-* remain significant.
+Find inside a definition accepts the same stress marks and presentation
+selectors. It keeps punctuation in the query and maps highlights back to
+the displayed text, including a trailing letter mark in *bog‘*.
+
+For an inflected word, the apps try a headword and then an exact alias
+before looking for forms with omitted apostrophes. For example, *соғлиқни*
+can reach *sog‘lik* through *sog‘liq*. A small set of common verb stems also
+covers present-tense endings. For *aytaman*, both apps show *aytmoq* ahead
+of the substring match *qaytaman*. Pressing Return leaves that choice open.
+Searching for *qaytaman* itself still finds the dictionary entry directly.
+Search within favorites and history stays limited to the user's own lists.
 
 The 2019 alignment restores 5,443 overlapping definitions and adds 340 earlier
 entries with IDs equal to 32,000 plus the old ID. Four other 2019 fragments
@@ -165,6 +264,9 @@ goes in square brackets. Unreadable foreign-letter fragments are omitted
 where the boundary is clear. The first line of the definition follows the
 note with one space. Major sense markers use decimal numbers and a period.
 Inline subpoints, grammatical labels and cross-references retain their roles.
+After the guarded edits, the formatter spaces speaker dashes and the
+dashes around attributions. Tests cover hyphenated affixes, date ranges,
+temperatures and the opening etymology.
 
 ## Editing and review
 
@@ -191,11 +293,15 @@ The validator checks SQLite integrity, foreign keys, coverage, literal
 headword edits, split and supplemental IDs, Unicode and paragraph formatting,
 accidental duplicate rows, numbering gaps, paired guillemets, repeated
 apostrophes, parentheses in notes and body text, search keys, order and preview
-offsets. It also follows every simple single-word redirect of the form
-*ayn. word.* or *q. word.* to a reachable explanation. The current bundle
-contains 454 such redirects. Longer references in examples, expressions
-and numbered senses still require manual review. A full rebuild checks
-source hashes, edit anchors, historical spellings and legacy matches.
+offsets. It follows 614 single-word redirects of the form *ayn. word.*
+or *q. word.* to a reachable explanation, including qualified forms.
+It checks 4,834 inline references for a matching heading or alias. For
+example, *echkisoqol* leads to *takasoqol*, and *tintish* to *tintimoq*.
+The numbers in an older citation can refer to positions in the printed
+edition. Multiple printed senses sometimes share an article or have
+separate IDs here. Interpreting these numbers and longer expressions
+still requires editorial review. A full rebuild checks source hashes,
+edit anchors, historical spellings and legacy matches.
 
 When reviewing a new edit, inspect the full definition, its search preview
 and any homonyms. Preserve uncertain material unless the surrounding text or a reliable reference supports a correction.
