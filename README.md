@@ -63,7 +63,7 @@ Open [IzohliLugat.xcodeproj](ios/IzohliLugat.xcodeproj) in Xcode and select the 
 
 ### Dictionary checks
 
-Use Python 3.10 or newer and JDK 21. When `swiftc` is available the suite also checks the iOS spelling rules and reader highlights. Source verification requires the [two historical Git commits](docs/lexicon.md#source-material).
+Use Python 3.10 or newer and JDK 21. The suite checks every Android meaning number, jump target and preview against the dictionary. When `swiftc` is available it also checks the iOS spelling rules and reader highlights. On macOS the Swift checks include the full set of meanings and previews. Source verification requires the [two historical Git commits](docs/lexicon.md#source-material).
 
 ```sh
 python3 tools/lexicon.py
