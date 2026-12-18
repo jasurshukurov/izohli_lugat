@@ -28,7 +28,11 @@ enum Spelling {
         }
         add(noun)
         add(base)
+        let participles = ["qqanlar", "qqanim", "qqanda", "qqan", "kkanlar", "kkanim", "kkanda", "kkan"]
         for form in [key, base, noun] {
+            if let ending = participles.first(where: { form.count > $0.count && form.hasSuffix($0) }) {
+                add(String(form.dropLast(ending.count - 1)) + "moq")
+            }
             let verb = strip(form, ["moqchiman", "moqchimiz", "moqchisiz", "yapsiz", "yapman",
                                     "yapmiz", "yapti", "ganlar", "ganim", "ganda", "gan", "dim", "dik",
                                     "ding", "di", "ib"])

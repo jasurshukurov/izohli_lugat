@@ -48,6 +48,7 @@
     <string name="save_word">“%1$s” so‘zini saqlash</string>
     <string name="unsave_word">“%1$s” so‘zini saqlanganlardan olib tashlash</string>
     <string name="remove_history">“%1$s” so‘zini tarixdan o‘chirish</string>
+    <string name="action_with_meaning">%1$s. %2$s</string>
     <string name="clear">Tozalash</string>
     <string name="clear_favorites">Saqlangan so‘zlar o‘chirilsinmi?</string>
     <string name="clear_favorites_hint">Barcha xatcho‘plar olib tashlanadi. So‘zlarning o‘zi lug‘atda qoladi.</string>

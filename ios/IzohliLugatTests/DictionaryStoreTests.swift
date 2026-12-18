@@ -40,6 +40,8 @@ final class DictionaryStoreTests: XCTestCase {
             ("kitob", ["КИТОБ", " kiTOb ", "kİtob", "ki\u{200B}tob"]),
             ("o'zbek", ["ўзбек", "o’zbek", "o‘zbek", "oʻzbek", "O'ZBEK", "o'zbеk", "ozbek"]),
             ("go'zal", ["гўзал", "go‘zal", "go\u{60}zal", "goʼzal"]),
+            ("sog'lik", ["sog‘liq", "соғлиқ"]), ("bilmoq", ["bilgan"]),
+            ("shovqin", ["shovqin"]), ("shovqin-suron", ["шовқин-сурон"]),
             ("ot", ["ОТ", "ot"]), ("o't", ["ЎТ", "o‘t"])
         ] {
             for input in inputs {
@@ -73,7 +75,9 @@ final class DictionaryStoreTests: XCTestCase {
             ("kitoblarimdan", "kitob"), ("КИТОБЛАРИМНИ", "kitob"), ("kitoblaringizning", "kitob"),
             ("daraxtga", "daraxt"), ("qishlog‘ingiz", "qishloq"), ("yuragim", "yurak"),
             ("o‘g‘lim", "o‘g‘il"), ("uylarda", "uy"), ("lug‘atimdagi", "lug‘at"),
-            ("o‘qiyapman", "o‘qimoq"), ("ishlayapman", "ishlamoq"), ("o‘qidim", "o‘qimoq")
+            ("o‘qiyapman", "o‘qimoq"), ("ishlayapman", "ishlamoq"), ("o‘qidim", "o‘qimoq"),
+            ("chiqqan", "chiqmoq"), ("chiqqanlar", "chiqmoq"), ("эккан", "ekmoq"),
+            ("haqiqatdan", "haqiqat")
         ] {
             let result = try await db.page(in: .dictionary, query: input)
             XCTAssertEqual(result.total, 0, input)
@@ -83,6 +87,7 @@ final class DictionaryStoreTests: XCTestCase {
         let exact = try await db.page(in: .dictionary, query: "yozmoq")
         XCTAssertEqual(ambiguous.suggestions.map(\.id), exact.entries.filter { $0.word == "yozmoq" }.map(\.id))
         XCTAssertGreaterThan(ambiguous.suggestions.count, 1)
+        XCTAssertTrue(ambiguous.suggestions.allSatisfy(\.hasHomonyms))
         let passive = try await db.page(in: .dictionary, query: "tikilgan")
         XCTAssertEqual(Set(passive.suggestions.map(\.word)), ["tikmoq", "tikilmoq"])
         let homonyms = try await db.page(in: .dictionary, query: "otlarga")
@@ -118,6 +123,31 @@ final class DictionaryStoreTests: XCTestCase {
         XCTAssertTrue(end.entries.isEmpty)
     }
 
+    func testHomonymsMatchPrintedSpellingsAcrossAllPages() async throws {
+        let db = store
+        var counts = [String: Int]()
+        var flagged = [String: Int]()
+        var meanings = [String: Set<String>]()
+        var offset = 0
+        while true {
+            let page = try await db.page(in: .dictionary, offset: offset, limit: 512)
+            guard !page.entries.isEmpty else { return XCTFail("Missing page at offset \(offset)") }
+            for entry in page.entries {
+                counts[entry.word, default: 0] += 1
+                if entry.hasHomonyms {
+                    flagged[entry.word, default: 0] += 1
+                    meanings[entry.word, default: []].insert(entry.snippet)
+                }
+            }
+            offset += page.entries.count
+            if offset == page.total { break }
+        }
+        let repeated = counts.filter { $0.value > 1 }
+        XCTAssertFalse(repeated.isEmpty)
+        XCTAssertEqual(flagged, repeated)
+        XCTAssertEqual(meanings.mapValues(\.count), repeated)
+    }
+
     func testDifferentMeaningsHaveIndependentBookmarks() async throws {
         let db = store
         let results = try await db.page(in: .dictionary, query: "ota")
@@ -125,14 +155,27 @@ final class DictionaryStoreTests: XCTestCase {
         let first = try XCTUnwrap(entries.first)
         let second = try XCTUnwrap(entries.dropFirst().first)
         XCTAssertNotEqual(first.id, second.id)
+        for (index, entry) in [first, second].enumerated() {
+            let page = try await db.page(in: .dictionary, query: "ota", offset: index, limit: 1)
+            XCTAssertEqual(page.entries.map(\.id), [entry.id])
+            XCTAssertTrue(try XCTUnwrap(page.entries.first).hasHomonyms)
+        }
         try await db.setFavorite(true, for: second.id)
         let a = try await db.entry(id: first.id)
-        let b = try await db.entry(id: second.id)
+        let b = try await db.entry(id: second.id, recordVisit: true)
         XCTAssertNotEqual(a?.definition, b?.definition)
         XCTAssertFalse(try XCTUnwrap(a).isFavorite)
         XCTAssertTrue(try XCTUnwrap(b).isFavorite)
-        let saved = try await db.page(in: .favorites, query: "ОТА")
-        XCTAssertEqual(saved.entries.map(\.id), [second.id])
+        XCTAssertTrue(try XCTUnwrap(b).hasHomonyms)
+        for section in [LibrarySection.favorites, .history] {
+            for query in ["", "ОТА"] {
+                let page = try await db.page(in: section, query: query)
+                XCTAssertEqual(page.entries.map(\.id), [second.id])
+                let isolated = try XCTUnwrap(page.entries.first)
+                XCTAssertTrue(isolated.hasHomonyms)
+                XCTAssertEqual(isolated.snippet, second.snippet)
+            }
+        }
     }
 
     func testRecentWordsAndSavedEntriesPersistSeparately() async throws {

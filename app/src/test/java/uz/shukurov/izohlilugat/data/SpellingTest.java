@@ -34,6 +34,9 @@ public class SpellingTest {
         assertEquals("o'qituvchi", Spelling.forms("o'qituvchilarni").get(0));
         assertEquals("o'g'il", Spelling.forms("o'g'lim").get(0));
         assertEquals("shahar", Spelling.forms("shahrim").get(0));
+        assertEquals("chiqmoq", Spelling.forms("chiqqan").get(0));
+        assertEquals("ekmoq", Spelling.forms("ekkan").get(0));
+        assertEquals(Arrays.asList("chiqqan", "chiqmoq"), Spelling.forms("chiqqanlar"));
         assertEquals(Arrays.asList("tikilmoq", "tikmoq"), Spelling.forms("tikilgan"));
         assertEquals(Collections.emptyList(), Spelling.forms("ktio%"));
         assertEquals(Collections.emptyList(), Spelling.forms("ad"));

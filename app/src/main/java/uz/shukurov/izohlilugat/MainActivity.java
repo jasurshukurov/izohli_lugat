@@ -86,6 +86,9 @@ public final class MainActivity extends AppCompatActivity {
         title = findViewById(R.id.section_title);
         count = findViewById(R.id.results_count);
         empty = findViewById(R.id.empty_state);
+        empty.addOnLayoutChangeListener((view, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+            if (b - t != oldB - oldT) fitEmptyState();
+        });
         progress = findViewById(R.id.progress);
         clearSection = findViewById(R.id.clear_section);
         clearQuery = findViewById(R.id.clear_query);
@@ -352,6 +355,22 @@ public final class MainActivity extends AppCompatActivity {
             button.setText(R.string.open_dictionary);
             button.setOnClickListener(v -> changeSection(Section.DICTIONARY, ""));
         }
+        fitEmptyState();
+    }
+
+    private void fitEmptyState() {
+        // Measure the actual space left by navigation, multi-window and the keyboard.
+        // On small phones keep the first suggested spelling within reach while typing.
+        int height = empty.getHeight();
+        if (height <= 0 || displayed == null) return;
+        float scale = Math.max(1f, getResources().getConfiguration().fontScale);
+        boolean shortView = height < dp(this, 240) * scale;
+        boolean prioritizeWords = !displayed.suggestions.isEmpty() && height < dp(this, 165) * scale;
+        visible(empty.findViewById(R.id.empty_icon), !shortView);
+        visible(empty.findViewById(R.id.empty_title), !prioritizeWords);
+        int vertical = dp(this, shortView ? 4 : 24);
+        int horizontal = dp(this, shortView ? 16 : 24);
+        empty.getChildAt(0).setPadding(horizontal, vertical, horizontal, vertical);
     }
 
     private void showReader(DictionaryViewModel.Reader current) {

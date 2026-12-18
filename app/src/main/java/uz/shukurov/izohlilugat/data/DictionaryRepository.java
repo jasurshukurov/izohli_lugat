@@ -4,19 +4,30 @@ import android.content.Context;
 import android.database.Cursor;
 import android.database.DatabaseUtils;
 import android.database.sqlite.SQLiteDatabase;
+import android.os.Handler;
+import android.os.Looper;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
+import java.util.concurrent.CopyOnWriteArraySet;
 
 /**
  * Process-wide offline repository. Operations are blocking and must run on a worker thread.
  * Only immutable values leave this class, never cursors, activities or callbacks.
  */
 public final class DictionaryRepository {
+    public interface Listener {
+        /** Runs on the main thread after a successful write. Zero identifies an entire list. */
+        void libraryChanged(Section section, long id, boolean favorite);
+    }
+
     private static DictionaryRepository instance;
     private final LibraryDatabase library;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Set<Listener> listeners = new CopyOnWriteArraySet<>();
     private final Random random = new Random();
     private SearchPlan previous;
 
@@ -27,6 +38,23 @@ public final class DictionaryRepository {
 
     DictionaryRepository(Context context) {
         library = new LibraryDatabase(context);
+    }
+
+    public void addListener(Listener listener) {
+        listeners.add(listener);
+    }
+
+    public void removeListener(Listener listener) {
+        listeners.remove(listener);
+    }
+
+    // Enqueue while holding the repository lock to deliver changes in commit order.
+    // The origin window may already have closed by the time a queued save completes.
+    private void changed(Section section, long id, boolean favorite) {
+        previous = null;
+        if (!listeners.isEmpty()) main.post(() -> {
+            for (Listener listener : listeners) listener.libraryChanged(section, id, favorite);
+        });
     }
 
     private SQLiteDatabase db() {
@@ -108,7 +136,8 @@ public final class DictionaryRepository {
             text = text.substring(0, boundary < 90 ? 139 : boundary) + "…";
         }
         return new Entry(row.getLong(0), row.getString(1), text,
-                row.getColumnCount() > 4 ? row.getString(4) : "", row.getInt(3) != 0);
+                row.getColumnCount() > 5 ? row.getString(5) : "", row.getInt(3) != 0,
+                row.getInt(4) != 0);
     }
 
     /** Close alternatives only. A suggestion is never opened or recorded automatically. */
@@ -155,22 +184,22 @@ public final class DictionaryRepository {
 
     public synchronized void setFavorite(long id, boolean favorite) {
         LibraryDatabase.setFavorite(db(), id, favorite);
-        previous = null;
+        changed(Section.FAVORITES, id, favorite);
     }
 
     public synchronized void recordVisit(long id) {
         LibraryDatabase.recordVisit(db(), id);
-        previous = null;
+        changed(Section.HISTORY, id, false);
     }
 
     public synchronized void removeHistory(long id) {
         db().execSQL("DELETE FROM history WHERE entry_id = ?", new Object[]{id});
-        previous = null;
+        changed(Section.HISTORY, id, false);
     }
 
     public synchronized void clear(Section section) {
         library.clear(section);
-        previous = null;
+        changed(section, 0, false);
     }
 
     synchronized void close() {

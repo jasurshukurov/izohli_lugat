@@ -21,6 +21,11 @@ struct ReaderView: View {
 
     private var shareText: String { entry.word + "\n\n" + entry.definition }
 
+    private var bookmarkValue: String {
+        let state = entry.isFavorite ? "Saqlangan" : "Saqlanmagan"
+        return entry.hasHomonyms ? "\(state). \(entry.snippet)" : state
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             if !finding || height != .compact {
@@ -57,7 +62,7 @@ struct ReaderView: View {
                     }
                     .disabled(model.writing)
                     .keyboardShortcut("d", modifiers: .command)
-                    .accessibilityValue(entry.isFavorite ? "Saqlangan" : "Saqlanmagan")
+                    .accessibilityValue(bookmarkValue)
                 }
                 .padding(.horizontal, 6)
                 .frame(minHeight: height == .compact ? 44 : 56)

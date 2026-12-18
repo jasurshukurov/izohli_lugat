@@ -68,6 +68,8 @@ class EditorialTest(unittest.TestCase):
             ("so‘z", ""), ("so‘z", "Yomon  oraliq."), ("so‘z", "Sahifa\f"),
             ("so‘z", "[a. – til]"), ("so‘z", "1. Bir.\n\n3. Uch."),
             ("so‘z", "[a. – til] 1. Bir.\n\n2. Ikki.\n\n2. Ikki."),
+            ("so‘z", "So’z va misol."), ("so‘z", "[f. – (misol] So‘z."),
+            ("so‘z", "«Yoshlik."), ("so‘z", "»Yoshlik«."),
         ):
             with self.subTest(word=word, text=text):
                 with self.assertRaises(ValueError):
@@ -81,6 +83,19 @@ class EditorialTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             lexicon.validate_references(links + [(3, "d", "q. a.")])
         lexicon.validate_references(links + [(3, "d", "q. a."), (4, "d", "Izoh.")])
+
+    def test_readings_require_the_right_heading_and_one_exact_match(self):
+        change = ("10", "kitob", "Xato.", "Tuzatish.")
+        for word, text in (("kotib", "Xato."), ("kitob", "Tuzatilgan."),
+                           ("kitob", "Xato. Xato.")):
+            with self.subTest(word=word, text=text):
+                row = lexicon.Entry(word, text)
+                with self.assertRaisesRegex(ValueError, "Stale or ambiguous reading"):
+                    lexicon.apply_readings({10: row}, [change])
+                self.assertEqual(row.text, text)
+        row = lexicon.Entry("kitob", "Xato. Ikkinchi gap.")
+        lexicon.apply_readings({10: row}, [change, ("10", "kitob", ". Ikkinchi", r".\n\nIkkinchi")])
+        self.assertEqual(row.text, "Tuzatish.\n\nIkkinchi gap.")
 
     def test_unexpected_source_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -103,11 +118,21 @@ class BundleTest(unittest.TestCase):
         self.assertEqual(len(summary["sha256"]), 64)
         self.assertIsNone(self.db.execute("SELECT 1 FROM izohli WHERE id IN (1, 16447)").fetchone())
 
+    def test_equal_spellings_are_adjacent_in_the_full_book(self):
+        # The Android reader checks neighbors by position for its spoken and compact labels.
+        disjoint = self.db.execute(
+            "SELECT i.latin FROM browse b JOIN izohli i ON i.id=b.entry_id "
+            "GROUP BY i.latin HAVING max(b.position)-min(b.position)+1 != count(*)"
+        ).fetchall()
+        self.assertEqual([], disjoint)
+
     def test_migration_and_spelling(self):
         for i, original, displayed in (
             (13755, "lukeat", "lug‘at"), (12898, "kuz", "ko‘z"), (6436, "dust", "do‘st"),
             (50012, "БАҲОДИР", "bahodir"), (50015, "o'zbekiston", "O‘zbekiston"),
             (10360, "in’eksiya", "inyeksiya"), (9326, "haqq", "haq"),
+            (22741, "shovqin", "shovqin-suron"),
+            (13934, "may", "mayyit"), (13934, "mayit", "mayyit"),
             (9068, "hali", "halp"), (40538, "zildek", "zilday"),
         ):
             with self.subTest(original=original):
@@ -115,12 +140,48 @@ class BundleTest(unittest.TestCase):
                     "SELECT i.latin FROM alias a JOIN izohli i ON i.id = a.entry_id "
                     "WHERE i.id=? AND a.word=?", (i, original)).fetchone())
 
+    def test_alternate_spellings_and_common_phrases(self):
+        # These terms have no separate headword. An exact alias must win
+        # over an unrelated word with the same apostrophe-free spelling.
+        for query, expected in (
+            ("sog‘liq", [24171]), ("соғлиқ", [24171]), ("SOGLIQ", [24171]),
+            ("oʻgʻirlik", [16878, 18019]), ("ўғирлик", [16878, 18019]),
+            ("og‘irlik", [18019, 16878]), ("оғирлик", [18019, 16878]),
+            ("assalomu alaykum", [577]), ("ва алайкум ассалом", [577]),
+            ("jayron", [10899]), ("tasbih", [50418, 25913]),
+        ):
+            with self.subTest(query=query):
+                key = lexicon.normalize(query)
+                matches = self.db.execute(
+                    "SELECT s.entry_id FROM search s JOIN browse b ON b.entry_id=s.entry_id "
+                    "WHERE s.folded=? GROUP BY s.entry_id "
+                    "ORDER BY max(2 * (s.normalized=?) + s.canonical) DESC, b.position",
+                    (key.replace("'", ""), key),
+                )
+                self.assertEqual(expected, [row[0] for row in matches])
+
+    def test_repaired_opening_examples_in_search_previews(self):
+        for entry_id, fragment in (
+            (24171, "Sog‘-salomat"), (14345, "Maxsus topshiriq. Maxsus komissiya."),
+            (16096, "Otingiz nima?"), (16515, "Ko‘p o‘yla, oz so‘zla."),
+            (27170, "Yerdan chiqdimi"), (27531, "Avtomobil transporti."),
+        ):
+            with self.subTest(entry_id=entry_id):
+                (preview,) = self.db.execute(
+                    "SELECT substr(i.latin_def, b.preview, 141) FROM browse b "
+                    "JOIN izohli i ON i.id=b.entry_id WHERE b.entry_id=?", (entry_id,)
+                ).fetchone()
+                self.assertIn(fragment, preview)
+
     def test_meanings_and_ranking(self):
         for word, expected in {
             "ota": "farzand", "ot": "Minish", "o‘t": "Yonish",
             "kuz": "qishdan", "ko‘z": "ko‘rish", "do‘st": "Qarashlari",
             "osh": "ovqat", "ko‘l": "suv", "maktab": "savod",
             "lug‘at": "so‘zlarni", "va": "bog‘lash", "gul": "chechak",
+            "shovqin": "eshitiladigan", "ustunlik": "Yuqori",
+            "may": "beshinchi oy",
+            "o‘nlab": "Sanog‘i", "she’rxon": "yoddan", "o‘qishli": "Ravon",
             "qalay": "Qanday", "to‘p": "koptok", "halp": "Jon halpida",
         }.items():
             with self.subTest(word=word):
@@ -151,6 +212,20 @@ class BundleTest(unittest.TestCase):
         self.assertTrue(entries[32323].startswith("[a. – oila; xotin] 1. "))
         self.assertEqual([int(m[1]) for m in lexicon._SENSE.finditer(entries[25136])],
                          list(range(1, 8)))
+
+    def test_reviewed_passages_and_historical_numbering(self):
+        definitions = dict(self.db.execute("SELECT id, latin_def FROM izohli"))
+        for entry_id, fragment in (
+            (5436, "1. Sutemizuvchi"), (8022, "Ichkarida kimdir g‘udrandi"),
+            (11650, "Mendeleyev davriy sistemasining II guruhiga"),
+            (18863, "Mendeleyev davriy sistemasining VIII guruhiga"),
+            (19368, "po‘m bo‘ldingizmi?"),
+        ):
+            with self.subTest(entry_id=entry_id):
+                self.assertIn(fragment, definitions[entry_id])
+        for entry_id, text in definitions.items():
+            self.assertNotRegex(text, r"^1\. (?:-dek|-day|ot) 1 ", str(entry_id))
+            self.assertNotRegex(text, r"\b[EFR]\. G‘ulom, (?:Shum bola|Tirilgan murda)", str(entry_id))
 
     def test_truncation_fails_even_with_consistent_sqlite(self):
         with closing(sqlite3.connect(":memory:")) as db:

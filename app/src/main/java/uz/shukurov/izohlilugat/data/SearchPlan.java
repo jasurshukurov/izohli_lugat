@@ -6,9 +6,12 @@ import android.database.sqlite.SQLiteDatabase;
 
 /** One search mode and total shared by count() and every page of the same query. */
 final class SearchPlan {
-    // A page reads only short previews. Large definitions never enter its CursorWindow.
+    // Equal spellings are contiguous in the full book. Two primary-key lookups identify
+    // a homonym even if a filtered or saved list contains just one of its meanings.
     static final String COLUMNS = "SELECT b.entry_id, i.latin, substr(i.latin_def, b.preview, 141),"
-            + " EXISTS(SELECT 1 FROM favorites WHERE entry_id = b.entry_id)";
+            + " EXISTS(SELECT 1 FROM favorites WHERE entry_id = b.entry_id),"
+            + " EXISTS(SELECT 1 FROM book.browse n JOIN book.izohli other ON other.id = n.entry_id"
+            + " WHERE n.position IN (b.position - 1, b.position + 1) AND other.latin = i.latin)";
     static final String ENTRIES = " FROM book.browse b JOIN book.izohli i ON i.id = b.entry_id";
 
     private static final String PREFIX = " WHERE s.folded >= ? AND s.folded < ?";

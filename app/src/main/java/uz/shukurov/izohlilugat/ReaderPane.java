@@ -147,12 +147,13 @@ final class ReaderPane {
         if (entry.id == restoringId) {
             if (restoreFind != null) {
                 visible(findBar, true);
+                visible(toolbar, !compact);
                 findInput.setText(restoreFind);
                 findInput.setSelection(findInput.length());
                 find(restoreFind, restoreHit);
-            } else {
-                restore(restoreLine, restoreScroll);
             }
+            // A match scrolls itself into view. Empty and unsuccessful searches have no target.
+            if (restoreFind == null || matches.isEmpty()) restore(restoreLine, restoreScroll);
         }
         restoringId = DictionaryViewModel.NONE;
     }

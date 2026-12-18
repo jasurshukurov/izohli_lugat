@@ -5,11 +5,12 @@ bundle without downloading word lists or contacting a dictionary service.
 A row represents a headword with one or more related senses. Homonyms have
 separate rows and IDs, so the row count includes repeated spellings.
 
-The current release contains **32,423 entries** for **31,663 distinct
-spellings**, plus 12,813 aliases. It restores 544 headings previously
-embedded in other definitions and 340 earlier entries, with 437 new
-supplementary senses. The editorial files include 3,450 guarded headword
-changes, 1,248 reviewed opening notes and 663 targeted passage corrections.
+The current release contains **32,433 entries** for **31,670 distinct
+spellings**, plus 12,845 aliases. It restores 549 headings previously
+embedded in other definitions and 340 earlier entries, with 442 new
+supplementary senses. The editorial files include 3,452 guarded headword
+changes, 1,248 reviewed opening notes and 712 targeted source corrections.
+Another 5,418 changes to normalized passages cover 4,121 entries.
 
 ## Source material
 
@@ -40,7 +41,14 @@ and [Uzbek Wiktionary](https://uz.wiktionary.org/) including a local December
 and [inyeksiya](https://imlo.uz/word/inyeksiya). The build consumes none of
 these external resources. Newly written supplementary senses have individual
 reference links in [supplements.tsv](../tools/lexicon_data/supplements.tsv).
-The original databases remain the source of the literary examples.
+The original databases remain the source of the literary examples. For
+example, damaged initials for [G‘afur G‘ulom](https://theart.uz/shaxs/gafur-gulom/)
+were repaired where a cited title identifies *Shum bola* or *Tirilgan murda*.
+Roman numerals in chemical entries follow the historical group notation
+used by the dictionary. Compare [disproziy](https://izoh.uz/word/disproziy),
+[kalsiy](https://mylab.uz/elements/views?id=20) and
+[marganes](https://mylab.uz/elements/views?id=25). The unreadable group
+label for [toriy](https://izoh.uz/word/toriy) was omitted.
 A two-way pointer between *semitologiya* and *somiyshunoslik* was resolved
 using the neighboring *somiyshunos* entry and the cited *semitolog* gloss.
 The text may still contain transcription errors, incomplete examples, and
@@ -108,6 +116,15 @@ first word of a title-page credit, *alisher*, has no dictionary definition.
 For homonyms and ambiguous old spellings, canonical results and the curated
 primary meanings take precedence.
 
+An alias can also point to a form or phrase explained inside another entry.
+For example, *assalomu alaykum* and *va alaykum assalom* both appear under
+*alaykum*. The source lists *sog‘liq* under *sog‘lik*, consistent with
+[the spelling redirect](https://uz.wiktionary.org/w/index.php?oldid=405571)
+and [the main entry](https://uz.wiktionary.org/w/index.php?oldid=621811).
+The search index preserves apostrophe placement so *og‘irlik* (weight) and
+[*o‘g‘irlik*](https://uz.wiktionary.org/w/index.php?oldid=605317) (under
+*o‘g‘irliq*) return different first results. Typing *ogirlik* offers both.
+
 The 2019 alignment restores 5,443 overlapping definitions and adds 340 earlier
 entries with IDs equal to 32,000 plus the old ID. Four other 2019 fragments
 belong to adjacent entries. Two note-only rows keep their original spellings
@@ -137,6 +154,7 @@ preserve example attributions.
 | splits.tsv | Parent ID, zero-based Unicode character offset, exact discarded print marker, new ID and word |
 | passages.tsv | Literal source text before and after an edit, after splitting and rejoining rows and before Unicode conversion. Write line and page breaks as literal backslash-n and backslash-f |
 | notes.tsv | Exact damaged opening text after line-wrap removal and its reviewed replacement |
+| readings.tsv | Corrections to the normalized text of either source. Each row must match the entry ID, the heading and one unique passage. Use literal backslash-n for a line break and list dependent corrections in order |
 | spellings.tsv | Whole-token OCR corrections using display apostrophes. Check ambiguous terms in context before applying a rule globally |
 | senses.tsv | Checked sequences of misread major sense markers in source order |
 | supplements.tsv | Stable ID, word, original gloss and evidence URL |
@@ -144,13 +162,13 @@ preserve example attributions.
 
 The validator checks SQLite integrity, foreign keys, coverage, literal
 headword edits, split and supplemental IDs, Unicode and paragraph formatting,
-accidental duplicate rows, numbering gaps, search keys, order and preview
+accidental duplicate rows, numbering gaps, paired guillemets, parentheses
+in opening notes, search keys, order and preview
 offsets. It also follows every simple single-word redirect of the form
 *ayn. word.* or *q. word.* to a reachable explanation. The current bundle
-contains 448 such redirects. Longer references in examples, expressions
+contains 451 such redirects. Longer references in examples, expressions
 and numbered senses still require manual review. A full rebuild checks
 source hashes, edit anchors, historical spellings and legacy matches.
 
 When reviewing a new edit, inspect the full definition, its search preview
-and any homonyms. Preserve uncertain material
-unless the surrounding text or a reliable reference supports a correction.
+and any homonyms. Preserve uncertain material unless the surrounding text or a reliable reference supports a correction.

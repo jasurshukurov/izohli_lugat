@@ -21,6 +21,7 @@ import uz.shukurov.izohlilugat.data.Section;
 final class WordAdapter extends RecyclerView.Adapter<WordAdapter.Holder> {
     private final DictionaryViewModel model;
     private Results results;
+    private int revision;
     private long selected;
     private boolean previews;
 
@@ -39,15 +40,15 @@ final class WordAdapter extends RecyclerView.Adapter<WordAdapter.Holder> {
     // A new term replaces the whole result set. Pages and individual saves use range updates.
     @SuppressLint("NotifyDataSetChanged")
     void show(Results next) {
-        if (results != next) {
-            results = next;
+        if (results == next && (next == null || revision == next.revision)) return;
+        // LiveData only delivers the latest change when a stopped window resumes.
+        boolean oneChange = results == next && next != null && next.revision == revision + 1;
+        results = next;
+        revision = next == null ? 0 : next.revision;
+        if (!oneChange) {
             notifyDataSetChanged();
-        } else if (next != null && next.changedSize > 0) {
-            // Adjacent meanings can straddle two pages. Recheck the boundary rows as well.
-            int padding = previews ? 0 : 1;
-            int start = Math.max(0, next.changedStart - padding);
-            int end = Math.min(next.count, next.changedStart + next.changedSize + padding);
-            notifyItemRangeChanged(start, end - start);
+        } else if (next.changedSize > 0) {
+            notifyItemRangeChanged(next.changedStart, next.changedSize);
         }
     }
 
@@ -73,18 +74,9 @@ final class WordAdapter extends RecyclerView.Adapter<WordAdapter.Holder> {
     }
 
     @Override public void onBindViewHolder(@NonNull Holder holder, int position) {
-        Entry entry = row(position);
-        boolean clarify = !previews && entry != null
-                && (SearchAction.homonyms(entry, row(position - 1))
-                        || SearchAction.homonyms(entry, row(position + 1)));
-        holder.bind(entry, clarify);
-    }
-
-    private Entry row(int position) {
-        if (position < 0 || position >= results.count) return null;
         Entry entry = results.get(position);
         if (entry == null) model.loadPage(results, position);
-        return entry;
+        holder.bind(entry);
     }
 
     @Override public void onViewAttachedToWindow(@NonNull Holder holder) {
@@ -131,13 +123,14 @@ final class WordAdapter extends RecyclerView.Adapter<WordAdapter.Holder> {
                     ? results.get(index) : null;
         }
 
-        void bind(Entry entry, boolean clarify) {
+        void bind(Entry entry) {
             currentId = entry == null ? DictionaryViewModel.NONE : entry.id;
             int minimum = previews ? normalHeight : compactHeight;
             if (content.getMinimumHeight() != minimum) content.setMinimumHeight(minimum);
             int lines = previews ? 2 : compactLines;
             if (snippet.getMaxLines() != lines) snippet.setMaxLines(lines);
-            boolean show = (previews || clarify) && entry != null && !entry.snippet.isEmpty();
+            // Saved words and history can contain one meaning without its neighbors.
+            boolean show = entry != null && (previews || entry.homonym) && !entry.snippet.isEmpty();
             Ui.visible(snippet, show);
             itemView.setEnabled(entry != null);
             itemView.setActivated(entry != null && entry.id == selected);
@@ -160,8 +153,10 @@ final class WordAdapter extends RecyclerView.Adapter<WordAdapter.Holder> {
             }
             snippet.setText(show ? entry.snippet : null);
             Ui.bookmark(bookmark, entry, false);
-            remove.setContentDescription(itemView.getContext()
-                    .getString(R.string.remove_history, entry.word));
+            if (results.section == Section.HISTORY) {
+                remove.setContentDescription(Ui.actionDescription(
+                        itemView.getContext(), R.string.remove_history, entry));
+            }
         }
     }
 }

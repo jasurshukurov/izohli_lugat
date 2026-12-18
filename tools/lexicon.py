@@ -58,8 +58,20 @@ _CONTINUATIONS = {
 # bilmol and ozodlik entries. Aliases below preserve migration where possible.
 _REMOVED = {1, 1984, 15677, 16447}
 _ALIASES = {
+    # Attested participles where a longer heading (e.g. bilganicha) would
+    # otherwise hide the verb before fallback suggestions could be shown.
+    484: ["aytgan"], 3315: ["bilgan"], 4703: ["chiniqqan"],
+    16582: ["o‘lgan"], 50269: ["o‘lgan"], 19798: ["qaragan"], 20950: ["qolgan"],
+    21539: ["ranjigan"], 24387: ["sudlangan"], 27051: ["turgan"], 27375: ["topgan"],
+    # Attested alternate forms and greetings that lead to the same definition.
+    326: ["ajdahor"], 577: ["assalomu alaykum", "va alaykum assalom"],
+    4669: ["chilton"], 7591: ["fojea"], 8009: ["g‘oyat"], 10899: ["jayron"],
+    16878: ["o‘g‘irlik"], 20820: ["qichishish"], 24171: ["sog‘liq"],
+    24748: ["sinchiklab"], 24955: ["sovutgich"], 25913: ["tasbih"], 25941: ["tadbiq"],
+    26063: ["ta’minlash"], 29184: ["xoksor"], 29185: ["xoksorlik"], 50418: ["tasbih"],
     3314: ["b"], 7439: ["fermentlar"], 7498: ["filo-"], 10360: ["in’eksiya", "in’yeksiya"],
     11375: ["juzv"], 12690: ["konfutsiylik"], 14544: ["medalon"],
+    13934: ["mayit"],
     15985: ["nevr-", "neyro-"], 17217: ["oktyabr"], 17121: ["n"], 18072: ["pavilon"],
     19113: ["pochtalon"], 23118: ["sad"], 23802: ["sentyabr"], 25771: ["taralabedod"],
     26221: ["timirskilanmoq"], 29883: ["yeyimlik"], 40538: ["zildek"], 50015: ["o'zbekiston"],
@@ -228,6 +240,18 @@ def _restore_ocr(raw, restored):
     return entries
 
 
+def apply_readings(entries, changes):
+    """Apply individually checked passages in normalized display text, including legacy rows."""
+    for entry_id, word, before, after in changes:
+        entry = entries[int(entry_id)]
+        before = before.replace(r"\n", "\n")
+        after = after.replace(r"\n", "\n")
+        if (entry.word != word or not before or not after or before == after
+                or entry.text.count(before) != 1):
+            raise ValueError(f"Stale or ambiguous reading at {entry_id}: {before}")
+        entry.text = entry.text.replace(before, after, 1)
+
+
 def recover(source, legacy):
     raw = {i: (w, d) for i, w, d in source.execute(
         "SELECT id, latin, latin_def FROM izohli ORDER BY id"
@@ -252,6 +276,7 @@ def recover(source, legacy):
         entries[i] = Entry(word, text)
     for i, names in {**_ALIASES, **redirects}.items():
         entries[i].aliases.update(names)
+    apply_readings(entries, _read("readings.tsv", "entry_id latin before after"))
 
     # Existing bookmarks used a literal headword. Check the two complete
     # vocabularies, including the original Cyrillic and OCR spellings.
@@ -289,7 +314,7 @@ _NOTE = re.compile(r"^\[[^\]\n]{1,220}\] (?=\S)")
 _SENSE = re.compile(r"^(?:[a-z‘’]{1,6}\. ){0,4}([1-9]\d?)[.)](?= )", re.M)
 _BAD_LAYOUT = re.compile(
     r"[\x00-\x09\x0b-\x1f\x7f\ufffd']|\n{3,}|(?<!\n)\n(?!\n)| \n|\n |  |%n|"
-    r"(?<![oOgG])‘|\bY3M|\bYTA\b|O.zbek tilining izohli lu.ati"
+    r"(?<![oOgG])‘|[oOgG]’|\bY3M|\bYTA\b|O.zbek tilining izohli lu.ati"
 )
 
 
@@ -303,8 +328,18 @@ def validate_entry(i, word, text):
         raise ValueError(f"Broken formatting at {i}: {word}")
     if unicodedata.normalize("NFC", word + text) != word + text:
         raise ValueError(f"Unexpected Unicode at {i}")
-    if text.startswith("[") and not _NOTE.match(text):
-        raise ValueError(f"Broken opening note at {i}: {word}")
+    if text.startswith("["):
+        note = _NOTE.match(text)
+        if not note or note[0].count("(") != note[0].count(")"):
+            raise ValueError(f"Broken opening note at {i}: {word}")
+    if "«" in text or "»" in text:
+        depth = 0
+        for mark in re.findall("[«»]", text):
+            depth += 1 if mark == "«" else -1
+            if depth < 0:
+                break
+        if depth != 0:
+            raise ValueError(f"Unbalanced quotation marks at {i}: {word}")
     body = _NOTE.sub("", text)
     if not re.search("[a-zA-Z]", body):
         raise ValueError(f"Missing explanation after note at {i}: {word}")

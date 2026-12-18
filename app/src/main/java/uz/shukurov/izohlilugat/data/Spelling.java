@@ -13,6 +13,8 @@ final class Spelling {
     private static final String[] POSSESSIVE = {"ingiz", "imiz", "ngiz", "ing", "im", "si", "i", "m"};
     private static final String[] VERBS = {"moqchiman", "moqchimiz", "moqchisiz", "yapsiz", "yapman",
             "yapmiz", "yapti", "ganlar", "ganim", "ganda", "gan", "dim", "dik", "ding", "di", "ib"};
+    private static final String[] PARTICIPLES = {"qqanlar", "qqanim", "qqanda", "qqan",
+            "kkanlar", "kkanim", "kkanda", "kkan"};
 
     private static String strip(String text, String[] suffixes) {
         for (String suffix : suffixes) {
@@ -48,6 +50,13 @@ final class Spelling {
         words.add(base);
         words.remove(normalized);
         for (String form : new String[]{normalized, base, noun}) {
+            // -gan becomes -qan after q and -kan after k. Keep the first consonant of the pair.
+            for (String ending : PARTICIPLES) {
+                if (form.length() > ending.length() && form.endsWith(ending)) {
+                    words.add(form.substring(0, form.length() - ending.length() + 1) + "moq");
+                    break;
+                }
+            }
             String verb = strip(form, VERBS);
             if (verb.equals(form)) continue;
             words.add(verb + "moq");

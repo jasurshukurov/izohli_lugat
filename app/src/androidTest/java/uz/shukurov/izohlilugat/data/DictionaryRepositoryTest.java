@@ -101,6 +101,10 @@ public class DictionaryRepositoryTest {
         }
         assertTrue(first(DICTIONARY, "itobxo").word.contains("itobxo"));
         assertEquals("kitob", repo.suggestions("ktiob", 3).get(0).word);
+        assertEquals("sog‘lik", first(DICTIONARY, "соғлиқ").word);
+        assertEquals("bilmoq", first(DICTIONARY, "bilgan").word);
+        assertEquals("shovqin", first(DICTIONARY, "shovqin").word);
+        assertEquals("shovqin-suron", first(DICTIONARY, "шовқин-сурон").word);
         assertTrue(repo.suggestions("ki", 3).isEmpty());
         assertTrue(repo.suggestions("zzzzzzzq", 3).isEmpty());
         for (String literal : new String[]{"%", "_", "'", "' OR 1=1 --", "no such word 8834"}) {
@@ -118,7 +122,8 @@ public class DictionaryRepositoryTest {
                 {"daraxtga", "daraxt"}, {"qishlog‘ingiz", "qishloq"}, {"yuragim", "yurak"},
                 {"o‘g‘lim", "o‘g‘il"}, {"uylarda", "uy"}, {"lug‘atimdagi", "lug‘at"},
                 {"o‘qiyapman", "o‘qimoq"}, {"ishlayapman", "ishlamoq"}, {"o‘qidim", "o‘qimoq"},
-                {"yozgan", "yozmoq"}, {"otlarga", "ot"}}) {
+                {"yozgan", "yozmoq"}, {"otlarga", "ot"}, {"chiqqan", "chiqmoq"},
+                {"chiqqanlar", "chiqmoq"}, {"эккан", "ekmoq"}, {"haqiqatdan", "haqiqat"}}) {
             assertEquals(row[0], 0, repo.count(DICTIONARY, row[0]));
             List<Entry> suggested = repo.suggestions(row[0], 3);
             assertFalse(row[0], suggested.isEmpty());
@@ -164,9 +169,13 @@ public class DictionaryRepositoryTest {
         Entry a = homonyms.get(0);
         Entry b = homonyms.get(1);
         assertEquals(a.word, b.word);
+        assertTrue(a.homonym && b.homonym);
+        assertFalse(first(DICTIONARY, "kitob").homonym);
         assertNotEquals(a.id, b.id);
         assertNotEquals(repo.getEntry(a.id).definition, repo.getEntry(b.id).definition);
         repo.setFavorite(b.id, true);
+        assertTrue(first(FAVORITES, b.word).homonym);
+        assertTrue(repo.getEntry(b.id).withFavorite(false).homonym);
         assertTrue(repo.getEntry(b.id).favorite);
         assertFalse(repo.getEntry(a.id).favorite);
         assertEquals(b.id, first(FAVORITES, a.word).id);
@@ -239,8 +248,8 @@ public class DictionaryRepositoryTest {
         try (SQLiteDatabase old = openLegacy("dictionary.sqlite")) {
             old.execSQL("CREATE TABLE izohli (id INTEGER PRIMARY KEY, latin TEXT)");
             old.execSQL("INSERT INTO izohli VALUES (205,'agentlik'), (3674,'bo''ka'),"
-                    + " (3675,'buka'), (6724,'el'), (29885,'el')");
-            seed(old, "favourite", "agentlik", "bo'ka", "buka", "el");
+                    + " (3675,'buka'), (6724,'el'), (29885,'el'), (22741,'shovqin')");
+            seed(old, "favourite", "agentlik", "bo'ka", "buka", "el", "shovqin");
             seed(old, "history", "agentlik");
         }
         try (SQLiteDatabase old = openLegacy("A.sqlite")) {
@@ -250,16 +259,18 @@ public class DictionaryRepositoryTest {
             seed(old, "favourite", "АВТО", "БОР", "АГЕНТЛИК");
             seed(old, "history", "АВТО", "АГЕНТЛИК");
         }
-        assertEquals(6, repo.count(FAVORITES, ""));
-        for (long id : new long[]{205, 3674, 3675, 29885, 138, 35537}) {
+        assertEquals(7, repo.count(FAVORITES, ""));
+        for (long id : new long[]{205, 3674, 3675, 29885, 138, 35537, 22741}) {
             assertTrue("old entry " + id, repo.getEntry(id).favorite);
         }
+        assertEquals("shovqin-suron", repo.getEntry(22741).word);
+        assertFalse(first(DICTIONARY, "shovqin").favorite);
         assertFalse(repo.getEntry(32210).favorite);
         assertFalse(repo.getEntry(32142).favorite);
         assertEquals(2, repo.count(HISTORY, ""));
         assertEquals(205, first(HISTORY, "").id);
         reopen();
-        assertEquals(6, repo.count(FAVORITES, ""));
+        assertEquals(7, repo.count(FAVORITES, ""));
     }
 
     @Test public void unreadableLegacyListDoesNotEraseValidDataAndCanBeRetried() throws IOException {

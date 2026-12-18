@@ -8,6 +8,7 @@ struct WordList: UIViewRepresentable {
     let selectedID: Int64?
     let writing: Bool
     @AppStorage("showPreviews") private var showPreviews = true
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     func makeCoordinator() -> Coordinator { Coordinator(model) }
 
@@ -30,7 +31,8 @@ struct WordList: UIViewRepresentable {
 
     func updateUIView(_ table: UITableView, context: Context) {
         context.coordinator.apply(snapshot, selection: selectedID, writing: writing,
-                                  showPreviews: showPreviews, to: table)
+                                  showPreviews: showPreviews,
+                                  previewLines: showPreviews || typeSize.isAccessibilitySize ? 2 : 1, to: table)
     }
 
     static func dismantleUIView(_ table: UITableView, coordinator: Coordinator) {
@@ -44,19 +46,21 @@ struct WordList: UIViewRepresentable {
         private var selectedID: Int64?
         private var writing = false
         private var showPreviews = true
+        private var previewLines = 2
         private var adjusting = false
         private var first = 0
         private var rows: [WordEntry] = []
-        private var homonyms = Set<String>()
         var fetch: Task<Void, Never>?
 
         init(_ model: DictionaryModel) { self.model = model }
 
-        func apply(_ result: BrowseResult, selection: Int64?, writing: Bool, showPreviews: Bool, to table: UITableView) {
+        func apply(_ result: BrowseResult, selection: Int64?, writing: Bool, showPreviews: Bool,
+                   previewLines: Int, to table: UITableView) {
             selectedID = selection
             self.writing = writing
-            let resized = self.showPreviews != showPreviews
+            let resized = self.showPreviews != showPreviews || self.previewLines != previewLines
             self.showPreviews = showPreviews
+            self.previewLines = previewLines
             if resized { table.estimatedRowHeight = showPreviews ? 98 : 52 }
             guard snapshot?.id != result.id else {
                 if resized {
@@ -87,13 +91,6 @@ struct WordList: UIViewRepresentable {
 
         private func restore(_ table: UITableView, position: Int, delta: CGFloat) {
             adjusting = true
-            // Suggestions and saved words can contain several different
-            // entries with the same spelling, even in a compact list.
-            var seen = Set<String>()
-            homonyms.removeAll(keepingCapacity: true)
-            for entry in rows where !seen.insert(entry.word).inserted {
-                homonyms.insert(entry.word)
-            }
             table.reloadData()
             // The first layout establishes the real width and self-sizing
             // row heights. Scrolling to an estimated frame clips the headword.
@@ -179,7 +176,7 @@ struct WordList: UIViewRepresentable {
             let cell = table.dequeueReusableCell(withIdentifier: "word", for: path) as! WordCell
             let entry = rows[path.row]
             cell.configure(entry, query: snapshot?.query ?? "", section: snapshot?.section ?? .dictionary,
-                           showPreviews: showPreviews, homonym: homonyms.contains(entry.word), model: model)
+                           showPreviews: showPreviews, previewLines: previewLines, model: model)
             cell.update(active: selectedID == entry.id, writing: writing)
             return cell
         }
@@ -273,7 +270,7 @@ private final class WordCell: UITableViewCell {
     required init?(coder: NSCoder) { nil }
 
     func configure(_ entry: WordEntry, query: String, section: LibrarySection,
-                   showPreviews: Bool, homonym: Bool, model: DictionaryModel) {
+                   showPreviews: Bool, previewLines: Int, model: DictionaryModel) {
         self.entry = entry
         self.model = model
         let word = entry.word
@@ -282,14 +279,14 @@ private final class WordCell: UITableViewCell {
             text.addAttribute(.backgroundColor, value: Ink.match, range: match)
         }
         title.attributedText = text
-        preview.isHidden = !showPreviews && !homonym
-        preview.numberOfLines = showPreviews ? 2 : 1
+        preview.isHidden = !showPreviews && !entry.hasHomonyms
+        preview.numberOfLines = previewLines
         preview.text = preview.isHidden ? nil : entry.snippet
         let saved = entry.isFavorite
         bookmark.setImage(UIImage(systemName: saved ? "bookmark.fill" : "bookmark"), for: .normal)
         bookmark.tintColor = saved ? Ink.saved : Ink.muted
         bookmark.accessibilityIdentifier = "bookmark.\(word)"
-        bookmark.accessibilityValue = homonym ? entry.snippet : nil
+        bookmark.accessibilityValue = entry.hasHomonyms ? entry.snippet : nil
         bookmark.accessibilityLabel = saved ? "“\(word)” so‘zini saqlanganlardan olib tashlash" : "“\(word)” so‘zini saqlash"
         content.accessibilityIdentifier = "word.\(word)"
         content.accessibilityLabel = word

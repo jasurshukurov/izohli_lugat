@@ -439,7 +439,7 @@ parent_id	offset	marker	new_id	latin
 25605	122	TAMA	40438	tama
 25637	525	TAMOM	40439	tamom
 25673	166	TAHTH	40440	tangi
-25762	596	TAP	40441	tap
+25762	596	TAP	40441	tar
 25903	99	TAPX	40442	tarx
 25918	101	TACJIHK	40443	tasdiq
 26285	258	TUP	40444	tir
@@ -543,3 +543,8 @@ parent_id	offset	marker	new_id	latin
 17468	176	oniy	40542	oniy
 30723	363	3AJITI	40543	zalp
 13162	163	L	40544	ko‘l
+31039	390	3OO-	40545	zoo-
+20131	159	qi MOQ	40546	qiyilmoq
+28229	79	" P	40547	ustunlik
+28228	1782	" P	40548	ustun
+13933	208	M. {	40549	may

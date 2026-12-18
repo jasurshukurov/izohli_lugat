@@ -3,8 +3,12 @@ package uz.shukurov.izohlilugat;
 import android.content.Context;
 import android.content.Intent;
 import android.os.SystemClock;
+import android.view.KeyEvent;
 import android.view.View;
+import android.widget.EditText;
+import android.widget.ScrollView;
 
+import androidx.lifecycle.Lifecycle;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.espresso.UiController;
 import androidx.test.espresso.ViewAction;
@@ -17,7 +21,12 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
 import uz.shukurov.izohlilugat.data.DictionaryRepository;
+import uz.shukurov.izohlilugat.data.Entry;
 import uz.shukurov.izohlilugat.data.Section;
 
 import static androidx.test.espresso.Espresso.onView;
@@ -28,6 +37,7 @@ import static androidx.test.espresso.action.ViewActions.replaceText;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.hasDescendant;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
+import static androidx.test.espresso.matcher.ViewMatchers.isDisplayingAtLeast;
 import static androidx.test.espresso.matcher.ViewMatchers.isRoot;
 import static androidx.test.espresso.matcher.ViewMatchers.withContentDescription;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
@@ -35,6 +45,8 @@ import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.anyOf;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.startsWith;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -89,9 +101,112 @@ public final class DictionaryUiTest {
             activity.recreate();
             await(allOf(withId(R.id.find_input), withText("китоб")));
             onView(withId(R.id.find_close)).perform(click());
+            await(allOf(withId(R.id.reader_back), isDisplayingAtLeast(90)));
             onView(withId(R.id.reader_back)).perform(click());
             await(row("kitob"));
             onView(withId(R.id.search_input)).check(matches(withText("КИТОБ")));
+        }
+    }
+
+    @Test public void findWithoutMatchesKeepsTheReadingPositionAfterRecreation() {
+        try (ActivityScenario<MainActivity> activity = ActivityScenario.launch(MainActivity.class)) {
+            onView(withId(R.id.search_input)).perform(replaceText("bosh"), pressImeActionButton());
+            read("bosh");
+            onView(withId(R.id.reader_find)).perform(click());
+            onView(withId(R.id.find_input)).perform(replaceText("zzxx98765"), closeSoftKeyboard());
+            await(allOf(withId(R.id.find_count), withText("0/0")));
+            activity.onActivity(screen -> {
+                ScrollView scroll = screen.findViewById(R.id.reader_scroll);
+                scroll.scrollTo(0, 1000);
+                assertEquals(1000, scroll.getScrollY());
+            });
+            activity.recreate();
+            await(allOf(withId(R.id.find_input), withText("zzxx98765")));
+            onView(withId(R.id.reader_scroll)).check((view, missing) -> {
+                if (missing != null) throw missing;
+                assertTrue("Expected the same passage after reflow", view.getScrollY() > 600);
+            });
+        }
+    }
+
+    @Test public void physicalEnterKeysAdvanceFindExactlyOnceWithoutLosingFocus() {
+        try (ActivityScenario<MainActivity> activity = ActivityScenario.launch(MainActivity.class)) {
+            onView(withId(R.id.search_input)).perform(replaceText("bahor"), pressImeActionButton());
+            read("bahor");
+            onView(withId(R.id.reader_find)).perform(click());
+            onView(withId(R.id.find_input)).perform(replaceText("bahor"), closeSoftKeyboard());
+            await(allOf(withId(R.id.find_count), withText(startsWith("1/"))));
+            int position = 1;
+            for (int key : new int[]{KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER}) {
+                activity.onActivity(screen -> {
+                    EditText field = screen.findViewById(R.id.find_input);
+                    field.requestFocus();
+                    field.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, key));
+                    field.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, key));
+                    assertTrue(field.hasFocus());
+                });
+                await(allOf(withId(R.id.find_count), withText(startsWith(++position + "/"))));
+            }
+        }
+    }
+
+    @Test public void anotherWindowCanSaveAndClearWithoutLeavingStaleReaderActions() {
+        DictionaryRepository library = DictionaryRepository.get(app);
+        Entry word = library.list(Section.DICTIONARY, "kitob", 1, 0).get(0);
+        try (ActivityScenario<MainActivity> activity = ActivityScenario.launch(MainActivity.class)) {
+            onView(withId(R.id.nav_favorites)).perform(click());
+            await(withText(R.string.empty_favorites));
+            activity.moveToState(Lifecycle.State.CREATED);
+            // A second window, for example the text selection action, writes to this same book.
+            library.setFavorite(word.id, true);
+            activity.moveToState(Lifecycle.State.RESUMED);
+            await(row("kitob"));
+            onView(row("kitob")).perform(click());
+            read("kitob");
+            await(allOf(withId(R.id.reader_favorite),
+                    withContentDescription(app.getString(R.string.unsave_word, "kitob"))));
+            library.clear(Section.FAVORITES);
+            await(allOf(withId(R.id.reader_favorite),
+                    withContentDescription(app.getString(R.string.save_word, "kitob"))));
+            onView(withId(R.id.reader_back)).perform(click());
+            await(withText(R.string.empty_favorites));
+            onView(withId(R.id.nav_history)).perform(click());
+            await(row("kitob"));
+            library.removeHistory(word.id);
+            await(withText(R.string.empty_history));
+        }
+    }
+
+    @Test public void aStoppedWindowRebindsEveryChangedBookmarkWhenResumed() {
+        DictionaryRepository library = DictionaryRepository.get(app);
+        List<Entry> first = library.list(Section.DICTIONARY, "", 2, 0);
+        try (ActivityScenario<MainActivity> activity = ActivityScenario.launch(MainActivity.class)) {
+            await(row(first.get(1).word));
+            activity.moveToState(Lifecycle.State.CREATED);
+            for (Entry word : first) library.setFavorite(word.id, true);
+            activity.moveToState(Lifecycle.State.RESUMED);
+            for (Entry word : first) {
+                String label = Ui.actionDescription(app, R.string.unsave_word, word);
+                await(allOf(withId(R.id.row_favorite), withContentDescription(label)));
+            }
+        }
+    }
+
+    @Test public void eachHomonymHasItsOwnSpokenBookmarkAction() {
+        List<Entry> words = DictionaryRepository.get(app).list(Section.DICTIONARY, "yozmoq", 3, 0);
+        Set<String> labels = new HashSet<>();
+        for (Entry word : words) {
+            assertEquals("yozmoq", word.word);
+            labels.add(Ui.actionDescription(app, R.string.save_word, word));
+        }
+        assertEquals(3, labels.size());
+        try (ActivityScenario<MainActivity> ignored = ActivityScenario.launch(MainActivity.class)) {
+            query("yozmoq");
+            await(row("yozmoq"));
+            for (String label : labels) {
+                onView(allOf(withId(R.id.row_favorite), withContentDescription(label)))
+                        .check(matches(isDisplayed()));
+            }
         }
     }
 

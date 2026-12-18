@@ -43,7 +43,7 @@ public final class DictionaryViewModel extends AndroidViewModel {
         final List<Entry> suggestions;
         final LruCache<Integer, List<Entry>> pages = new LruCache<>(8);
         final Set<Integer> pending = new HashSet<>();
-        int changedStart, changedSize;
+        int changedStart, changedSize, revision;
 
         Results(Section section, String query, int count, List<Entry> suggestions) {
             this.section = section;
@@ -60,6 +60,7 @@ public final class DictionaryViewModel extends AndroidViewModel {
             pages.put(start, new ArrayList<>(page));
             changedStart = start;
             changedSize = page.size();
+            revision++;
         }
 
         Entry get(int position) {
@@ -77,6 +78,7 @@ public final class DictionaryViewModel extends AndroidViewModel {
                         page.set(i, item.withFavorite(saved));
                         changedStart = start + i;
                         changedSize = 1;
+                        revision++;
                         return true;
                     }
                 }
@@ -102,14 +104,17 @@ public final class DictionaryViewModel extends AndroidViewModel {
     final MutableLiveData<Reader> reader = new MutableLiveData<>(null);
     final MutableLiveData<Integer> message = new MutableLiveData<>();
     private final EnumMap<Section, Tab> tabs = new EnumMap<>(Section.class);
-    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    // Windows created by PROCESS_TEXT share this queue. Never publish a stale page
+    // between another window's write and its change notification.
+    private static final ExecutorService DATABASE = Executors.newSingleThreadExecutor();
+    private final DictionaryRepository.Listener changes = this::libraryChanged;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final DictionaryRepository repository;
     private final PendingFavorites favorites = new PendingFavorites();
     private final Runnable search = () -> query(null);
     private Section section = Section.DICTIONARY;
     private volatile int listVersion, readerVersion;
-    private boolean initialized, submitWhenReady;
+    private boolean initialized, submitWhenReady, cleared;
 
     public DictionaryViewModel(Application app) {
         super(app);
@@ -120,6 +125,7 @@ public final class DictionaryViewModel extends AndroidViewModel {
     void initialize(Bundle state) {
         if (initialized) return;
         initialized = true;
+        repository.addListener(changes);
         if (state != null) {
             for (Section key : Section.values()) {
                 if (key.name().equals(state.getString("section"))) section = key;
@@ -195,7 +201,7 @@ public final class DictionaryViewModel extends AndroidViewModel {
         Section selected = section;
         String text = tab().query.trim();
         int position = tab().position;
-        worker.execute(() -> {
+        DATABASE.execute(() -> {
             if (listVersion != version) return;
             try {
                 int target = letter == null ? position : repository.firstOffset(letter);
@@ -237,7 +243,7 @@ public final class DictionaryViewModel extends AndroidViewModel {
         int start = pageStart(position);
         if (target != results.getValue() || !target.pending.add(start)) return;
         int version = listVersion;
-        worker.execute(() -> {
+        DATABASE.execute(() -> {
             if (listVersion != version) return;
             try {
                 List<Entry> rows = repository.list(target.section, target.query, PAGE_SIZE, start);
@@ -287,7 +293,7 @@ public final class DictionaryViewModel extends AndroidViewModel {
     private void loadEntry(long id, boolean visit) {
         int version = ++readerVersion;
         reader.setValue(new Reader(id, null, false));
-        worker.execute(() -> {
+        DATABASE.execute(() -> {
             if (readerVersion != version) return;
             Entry entry;
             try {
@@ -301,9 +307,7 @@ public final class DictionaryViewModel extends AndroidViewModel {
                 reader.setValue(new Reader(item == null ? id : item.id, item, item == null));
                 // A slow write or a full disk should never delay displaying the definition.
                 if (item != null && visit) {
-                    write(() -> repository.recordVisit(item.id), () -> {
-                        if (section == Section.HISTORY && results.getValue() != null) refresh();
-                    });
+                    write(() -> repository.recordVisit(item.id), null);
                 }
             });
         });
@@ -316,67 +320,42 @@ public final class DictionaryViewModel extends AndroidViewModel {
 
     void toggleFavorite(Entry entry) {
         PendingFavorites.Change change = favorites.toggle(entry);
-        write(() -> repository.setFavorite(change.id, change.save), success -> {
-            favorites.complete(change);
-            if (!success) return;
-            Results data = results.getValue();
-            if (section == Section.FAVORITES) {
-                if (data != null) refresh();
-            } else if (data != null && data.updateFavorite(change.id, change.save)) {
-                results.setValue(data);
-            }
-            updateReaderFavorite(change.id, change.save);
-        });
+        write(() -> repository.setFavorite(change.id, change.save), change);
     }
 
-    private void updateReaderFavorite(long id, boolean save) {
+    private void libraryChanged(Section changed, long id, boolean saved) {
+        Results data = results.getValue();
+        // A pending query runs on the same queue and will see this change.
+        if (data != null && (section == changed || (changed == Section.FAVORITES && id == NONE))) {
+            refresh();
+        } else if (data != null && changed == Section.FAVORITES && data.updateFavorite(id, saved)) {
+            results.setValue(data);
+        }
         Reader current = reader.getValue();
-        if (current != null && current.entry != null && current.id == id) {
-            reader.setValue(new Reader(id, current.entry.withFavorite(save), false));
+        if (changed == Section.FAVORITES && current != null && current.entry != null
+                && (id == NONE || id == current.id) && current.entry.favorite != saved) {
+            reader.setValue(new Reader(current.id, current.entry.withFavorite(saved), false));
         }
     }
 
     void removeHistory(long id) {
-        write(() -> repository.removeHistory(id), () -> {
-            if (section == Section.HISTORY) refresh();
-        });
+        write(() -> repository.removeHistory(id), null);
     }
 
     void clear(Section selected) {
-        if (selected == Section.DICTIONARY) return;
-        write(() -> repository.clear(selected), () -> {
-            if (selected == section) refresh();
-            Reader current = reader.getValue();
-            if (selected == Section.FAVORITES && current != null) {
-                updateReaderFavorite(current.id, false);
-                if (section != selected) refresh();
-            }
-        });
+        if (selected != Section.DICTIONARY) write(() -> repository.clear(selected), null);
     }
 
-    private interface WriteResult {
-        void complete(boolean success);
-    }
-
-    private void write(Runnable action, Runnable done) {
-        write(action, success -> {
-            if (success) done.run();
-        });
-    }
-
-    private void write(Runnable action, WriteResult result) {
-        worker.execute(() -> {
+    private void write(Runnable action, PendingFavorites.Change pending) {
+        DATABASE.execute(() -> {
             try {
                 action.run();
-                main.post(() -> {
-                    if (!worker.isShutdown()) result.complete(true);
-                });
             } catch (RuntimeException e) {
                 main.post(() -> {
-                    if (worker.isShutdown()) return;
-                    result.complete(false);
-                    message.setValue(R.string.save_failed);
+                    if (!cleared) message.setValue(R.string.save_failed);
                 });
+            } finally {
+                if (pending != null) main.post(() -> favorites.complete(pending));
             }
         });
     }
@@ -385,6 +364,7 @@ public final class DictionaryViewModel extends AndroidViewModel {
         listVersion++;
         readerVersion++;
         main.removeCallbacksAndMessages(null);
-        worker.shutdown();
+        cleared = true;
+        repository.removeListener(changes);
     }
 }

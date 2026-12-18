@@ -18,6 +18,7 @@ struct WordEntry: Identifiable, Hashable, Sendable {
     let word: String
     let snippet: String
     let definition: String
+    let hasHomonyms: Bool
     var isFavorite: Bool
 
     fileprivate init(_ row: SQLite.Row, full: Bool = false) {
@@ -33,7 +34,8 @@ struct WordEntry: Identifiable, Hashable, Sendable {
             snippet = text
         }
         isFavorite = row.int(3) != 0
-        definition = full ? row.text(4) : ""
+        hasHomonyms = row.int(4) != 0
+        definition = full ? row.text(5) : ""
     }
 }
 
@@ -66,9 +68,13 @@ actor DictionaryStore {
         return db
     }
 
+    // Identical spellings are adjacent in the complete dictionary. Check its
+    // indexed neighbors even when a page or the user's list has one meaning.
     private static let columns = """
         SELECT b.entry_id, i.latin, substr(i.latin_def, b.preview, 141),
-               EXISTS(SELECT 1 FROM favorites WHERE entry_id = b.entry_id)
+               EXISTS(SELECT 1 FROM favorites WHERE entry_id = b.entry_id),
+               EXISTS(SELECT 1 FROM book.browse n JOIN book.izohli other ON other.id = n.entry_id
+                      WHERE n.position IN (b.position - 1, b.position + 1) AND other.latin = i.latin)
         """
     private static let joinBook = " FROM book.browse b JOIN book.izohli i ON i.id = b.entry_id"
 
@@ -111,7 +117,7 @@ actor DictionaryStore {
         // Several aliases can refer to the same entry. Deduplicate before pagination.
         let order = section == .dictionary ? "b.position" : "-m.seq"
         let ranked = """
-            SELECT b.entry_id, b.preview, \(order) AS sort_key,
+            SELECT b.entry_id, b.preview, b.position, \(order) AS sort_key,
                 min((CASE WHEN s.normalized = ? THEN 0 WHEN s.folded = ? THEN 2
                      WHEN instr(s.normalized, ?) = 1 THEN 4 ELSE 6 END) + (1 - s.canonical)) AS relevance
             \(from) \(predicate)

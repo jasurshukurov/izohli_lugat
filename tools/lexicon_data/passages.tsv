@@ -50,7 +50,11 @@ entry_id	before	after
 6820	emasmikin 7 shi	emasmikin?
 6868	kiyimni echib	kiyimni yechib
 6869	ish\nbirin-ketin	Birin-ketin
+6938	Er siylagan erda	Er siylagan yerda
+6938	Ang'izli erda	Ang'izli yerda
+6938	Iyirli erda	Iyirli yerda
 6965	Erkakcha o'yin, shi	Erkakcha o'yin.
+6975	Bul erga kelib	Bul yerga kelib
 6984	kSenga\no'qishni kim qo'yibdiz	«Senga\no'qishni kim qo'yibdi»
 6991	6b0ruvchi	boruvchi
 7060	kSinamagan otning sirtidan o'tmaz	«Sinamagan otning sirtidan o'tma»
@@ -79,6 +83,7 @@ entry_id	before	after
 7818	q. g'ajir P.	q. g'ajir II.
 7825	kAvazxon\ng'azoga boradi emish	«Avazxon\ng'azoga boradi emish»
 7964	kNima qilib o'tiribman	«Nima qilib o'tiribman»
+7982	P.r. gaz) esk. kt. ayn. gaz P.	[r. gaz] esk. kt. ayn. gaz II.
 8875	kHaz	«Ha»
 8960	kHazilvon ekansizz	«Hazilvon ekansiz»
 8964	50lam	Bolam
@@ -116,6 +121,8 @@ entry_id	before	after
 9837	kQishloqlaringda ne bo'ldi Rz	«Qishloqlaringda ne bo'ldi?»
 9839	Nega\nijirg'anayapsiz shsh	Nega\nijirg'anayapsiz?
 9872	kEtimdan hol so'rash savob	«Yetimdan hol so'rash savob»
+10007	Usimlikning erdan	O'simlikning yerdan
+10007	ildizi er bag'riga	ildizi yer bag'riga
 10015	kMoy bilan go'shtni ko'p eb, iligi to'lgan	«Moy bilan go'shtni ko'p yeb, iligi to'lgan»
 10158	6yurosidan	byurosidan
 10165	:Inga-ingaz	«Inga-inga»
@@ -148,6 +155,7 @@ entry_id	before	after
 10853	kIxtiyor sanda, qizimo	«Ixtiyor sanda, qizim»
 10858	\n\nXAJ x. manfa).	\N
 10858	(142.— f. ,2,1 ,A 511 	\N
+10899	jayron Ohularning	[jayron] Ohularning
 10979	7arixiy	Tarixiy
 11029	kJa-a-ag'z	«Ja-a-ag'»
 11039	kVo shariato	«Vo shariat»
@@ -201,6 +209,8 @@ entry_id	before	after
 13121	ko'yida yuribsiz" shi	ko'yida yuribsiz?
 13168	Yig'lamanglar1—	Yig'lamanglar! —
 13199	kZahar berib\nqo'ydimi 2	«Zahar berib\nqo'ydimi?»
+13202	By\nerda meva-cheva	Bu yerda meva-cheva
+13202	uzum eyishdan	uzum yeyishdan
 13240	kSen ko'ppakning qo'lingdan shu ish\nkeladi, albatta	«Sen ko'ppakning qo'lingdan shu ish\nkeladi, albatta»
 13248	1 shv. (f. 5,55 1 	shv.\s
 13273	birovdan ko'rma; shish	birovdan ko'rma!
@@ -213,6 +223,7 @@ entry_id	before	after
 14259	jinniga.\nMaqol shsh	jinniga.\nMaqol.
 14333	kE, bor	«E, bor»
 14337	1dedi Navoiy)	(dedi Navoiy)
+14345	Maxsus topshi\n\f\nZIR 560\n\n \n\n \n\n \n\nPUuK. Maxcyc komuccun.	Maxsus topshiriq. Maxsus komissiya.
 14436	kOtlarni egarlaB	«Otlarni egarla!»
 14442	ma5yuslikni	ma‘yuslikni
 14442	Qodi\nriy	Qodiriy
@@ -244,11 +255,14 @@ entry_id	before	after
 16049	marta aytdim" shish	marta aytdim?
 16052	uchirdi "ia	uchirdi?
 16086	00rilar	dorilar
+16096	Bu nima Nima\nyangilik bor2 Sizga nima kerak edi" Otingiz\nnima "ish Toshkentdan nimalar keltirdingiz,\nbek aka A. Qodiriy,	Bu nima? Nima yangilik bor? Sizga nima kerak edi? Otingiz nima? Toshkentdan nimalar keltirdingiz, bek aka? A. Qodiriy,
 16204	ta‘5riflashga	ta‘riflashga
 16204	shish – Nodir o'lka	– Nodir o'lka
 16235	Noinsoflik qilmoq shi	Noinsoflik qilmoq.
 16354	kNotavon ko'ngilga qo'tir jomashovj	«Notavon ko'ngilga qo'tir jomashov»
 16515	kIkki qo'llab qanday terar ekan-ax 2	«Ikki qo'llab qanday terar ekan-ax?»
+16515	0z so'zla.	oz so'zla.
+16555	ayn. o't P.	ayn. o't II.
 16667	o'ramlamoqGazlamani	o'ramlamoq. Gazlamani
 16703	1Nusrat	(Nusrat)
 16715	UO'rnak bo'ladigan, boshqalar\ntaqlid qilsa arziydigan; ibratli. Urnakli\nish. 	\N
@@ -272,11 +286,14 @@ entry_id	before	after
 17168	oylik\nolasiz" shi	oylik\nolasiz?
 17219	kUrushmaymiz, urushsa poshsho bilan vazirlar\nurusha bersino	«Urushmaymiz, urushsa poshsho bilan vazirlar\nurusha bersin»
 17234	kKelingo	«Keling»
+17234	-Ayb mening o'zimda, — dedi u\n160y) zardasi qaynab.	— Ayb mening o'zimda, — dedi u (boy) zardasi qaynab.
 17275	ch.K.	ch. k.
 17305	(yun. 01805 — oz, kam –\nroeo — sotaman)	(yun. — oz, kam + sotaman)
 17362	Shumetalldan	Shu metalldan
 17446	70jixon ona	Tojixon ona
 17537	kTantanaz	«Tantana»
+17556	Orzuga etmoq.	Orzuga yetmoq.
+17556	Har erni qilma orzu,\nhar erda bor tosh-tarozu: Maqol.	Har yerni qilma orzu, har yerda bor tosh-tarozu. Maqol.
 17570	kAbdulla Qodiriyning o'tgan kunlariz	«Abdulla Qodiriyning O'tgan kunlari»
 17661	= Men unday qildim, men bunday qildim,\nqotirdim, do'ndirdima	«Men unday qildim, men bunday qildim,\nqotirdim, do'ndirdim»
 17697	kOna tili\ndarsligi.	«Ona tili\ndarsligi».
@@ -326,6 +343,7 @@ entry_id	before	after
 19629	xO'tgan kunlaroni	«O'tgan kunlar»ni
 19730	o'tadi 7\nshish	o'tadi?
 19733	qanday go'zal" shsh	qanday go'zal!
+19733	qanaqa7 Bu qanday kitob Qanday ovqatni xohlaysiz2 U qanday ish bilan band" shi { Yormat. Qanday beda deng,	qanaqa? Bu qanday kitob? Qanday ovqatni xohlaysiz? U qanday ish bilan band? (Yormat) Qanday beda deng,
 19758	qani 7 shi	qani?
 19796	K	\N
 19798	kUyda edi, qayoqqa borardi	«Uyda edi, qayoqqa borardi»
@@ -340,6 +358,7 @@ entry_id	before	after
 20339	s.Eli	«Eli
 20339	bo'ladiz,	bo'ladi»,
 20355	XUursand	Xursand
+20466	q. quv 1P.	q. quv III.
 20497	xQuray, qurayz	«Quray, quray»
 20560	K	\N
 20563	\n{ 6 ko'chma Ichid	\n6 ko'chma Ichid
@@ -350,6 +369,7 @@ entry_id	before	after
 20702	:Qirt-qirtz	«Qirt-qirt»
 20759	= Yusuf va Zulayhoe	«Yusuf va Zulayho»
 20799	kNahotki ular shunchalik makkor	«Nahotki ular shunchalik makkor»
+20820	qichishish Teri	[qichishish] Teri
 20826	kAbdurahmo-on	«Abdurahmo-on»
 20898	bosh-boshiga\nqovushmaydi shi	bosh-boshiga\nqovushmaydi.
 20898	qovushib o'tirolmaydi shish	qovushib o'tirolmaydi.
@@ -370,6 +390,7 @@ entry_id	before	after
 21417	qaeyordaligini	qayerdaligini
 21536	kIbodullo maxsum shuncha joydan ranj chekib kelibdi-ya	«Ibodullo maxsum shuncha joydan ranj chekib kelibdi-ya»
 21539	nimadan\nranjidi shish	nimadan\nranjidi?
+21646	Katta rahmat Otangga rahmat. shia - Rahmat"	Katta rahmat! Otangga rahmat! — Rahmat!
 21746	\n\n2) gapni	 2) gapni
 21746	cho'zmasang 1	cho'zmasang!
 21799	GTrentgen 4 yun.\nvtarpo — yozaman) 	\N
@@ -397,8 +418,10 @@ entry_id	before	after
 22798	kYo'qolB	«Yo'qol!»
 22828	shoshilasan  sh Adolat	shoshilasan? Adolat
 22828	(1jurnalni)	(jurnalni)
+22841	1 ayn. podshoh).	1 ayn. podshoh.
 22898	suv bormi shi	suv bormi?
 22902	shubhalanasan "shi	shubhalanasan?
+22946	do'st qaerda bor" Shunday	do'st qayerda bor? Shunday
 22978	kSho'lpo	«Sho'lp»
 23001	kTangrim	«Tangrim»
 23122	kMenga sadaqa kerak emas, sudga\nberib, qonuniy aliment olaman	«Menga sadaqa kerak emas, sudga\nberib, qonuniy aliment olaman»
@@ -422,6 +445,7 @@ entry_id	before	after
 24022	kitobingizmi shish { Oqsol:{ Qimirlamang, otaxon"	kitobingizmi? (Oqsol:) Qimirlamang, otaxon!
 24026	kGulxayri biron joyga ketsaydiz	«Gulxayri biron joyga ketsaydi»
 24085	xShuni to'ldirib un ko'tarib kelaman	«Shuni to'ldirib un ko'tarib kelaman»
+24171	sog'liq Sog'-salomat	[sog'liq] Sog'-salomat
 24377	kBul o'tinchimi, suvchimi, bundan bir savol so'rayin	«Bul o'tinchimi, suvchimi, bundan bir savol so'rayin»
 24409	Echnkining ajali etsa	Echkining ajali yetsa
 24409	TI 	\N
@@ -429,6 +453,7 @@ entry_id	before	after
 24584	 uxari bilan	 Suxari bilan
 24625	kTushuntirish kerakz	«Tushuntirish kerak»
 24707	sinoat 7 sht	sinoat?
+24748	sinchiklab Zo'r diqqat	[sinchiklab] Zo'r diqqat
 24976	kOyda hayot bormi 2	«Oyda hayot bormi?»
 24996	kXolmatovz	«Xolmatov»
 25030	PU yon-bu yon	U yon-bu yon
@@ -476,6 +501,7 @@ entry_id	before	after
 26044	kAssalomu alaykum2	«Assalomu alaykum?»
 26045	726zimkor	Ta‘zimkor
 26046	kTa‘ziringni ebsan, etarz	«Ta‘ziringni yebsan, yetar»
+26063	tav‘minlamoq	ta‘minlamoq
 26070	kMansabdor\nbo'lib, mensimay ketdi	«Mansabdor\nbo'lib, mensimay ketdi»
 26123	yoQibrayz	«Qibray»
 26166	yoYomonlikni tilga olma, Normat, bunday bo'lishi mumkin emasg.	«Yomonlikni tilga olma, Normat, bunday bo'lishi mumkin emas».
@@ -505,6 +531,7 @@ entry_id	before	after
 27122	o'zi)\n= Mushtum.	o'zi? «Mushtum».
 27170	kNahotki\nqurshovga tushib qoldikz	«Nahotki\nqurshovga tushib qoldik»
 27170	tushmoq (s.t.)\nshi	tushmoq (s.t.).
+27170	Erdan chiqdimi, osmondan	Yerdan chiqdimi, osmondan
 27208	sh.K. NING	sh. k. ning
 27236	To'zimli yigit shsh	To'zimli yigit.
 27256	Eyligan	Yeyiladigan
@@ -517,6 +544,7 @@ entry_id	before	after
 27379	T0ponimik	Toponimik
 27383	33moq	ezmoq
 27482	jo'naydi 7 shsh	jo'naydi?
+27531	AvtomobilB transporti.	Avtomobil transporti.
 27539	kVzvod kela\nqolsa edi, bularni ushlab olardikz	«Vzvod kela\nqolsa edi, bularni ushlab olardik»
 27690	kDadasidan bir tuki kam emas	«Dadasidan bir tuki kam emas»
 27740	Tungich bola.	To'ng'ich bola.
@@ -532,6 +560,8 @@ entry_id	before	after
 27821	NI 	\N
 27830	shsh = Oqtoyoning	Oqtoyning
 27831	\nZ ot biol. O'zaro bog	\n3 ot biol. O'zaro bog
+27870	qing'ir eri yo'q;	qing'ir yeri yo'q;
+27870	qomatiga erdan bichib	qomatiga yerdan bichib
 27890	kBiz odam bo'lmaymiz2	«Biz odam bo'lmaymiz?»
 27893	Uvldab	Uvlab
 27893	malvun	mal‘un
@@ -541,6 +571,7 @@ entry_id	before	after
 28154	kxayt5	«xayt»
 28181	\nZIpak qurti kapa	\n3 Ipak qurti kapa
 28234	\f\n2 r-IMlL;  lXYaHXAYZDAT(YAChJShNKsOoL0G 0 — —	\N
+28279	Bu. erga\nMadali	Bu yerga Madali
 28790	kMen\nxabarkash emas	«Men\nxabarkash emas»
 28790	kSiz xabarkash\nekansiz	«Siz xabarkash\nekansiz»
 28813	kDilshod aytgane	«Dilshod aytgan»
@@ -549,6 +580,7 @@ entry_id	before	after
 29036	-XESh (a. 4 f. 255. 45 —	(a. + f. —
 29055	kHoy uyatsizlar, haddilaringizdan oshmanglar	«Hoy uyatsizlar, haddilaringizdan oshmanglar»
 29118	kChiq, seni qo'rboshi janoblari yo'qlayaptilara	«Chiq, seni qo'rboshi janoblari yo'qlayaptilar»
+29185	xoksorlik O'ta	[xoksorlik] O'ta
 29240	kSaid Jalolxoni\nsohibqiron	«Said Jalolxoni\nsohibqiron»
 29288	kTag'in menda nima ishing bor 2z	«Tag'in menda nima ishing bor?»
 29301	H	\N
@@ -595,9 +627,11 @@ entry_id	before	after
 30025	kO'rtoqlar	«O'rtoqlar»
 30035	kTarixiy yozishmalarz	«Tarixiy yozishmalar»
 30044	yoYoshlika	«Yoshlik»
+30047	Yozmoq P. 1 fll. har. n.	Yozmoq II 1 fl. har. n.
 30056	P 12. ; harfi) ayn. ET.	ayn. yo I.
 30069	kelasanmi 7 shish	kelasanmi?
 30298	\n\nYur\n\n	\s
+30347	Bir erdan ikkinchi erga	Bir yerdan ikkinchi yerga
 30380	kYosh umrimni xazon qildingB	«Yosh umrimni xazon qilding»
 30382	kIsfandiyor xon bo'libdi	«Isfandiyor xon bo'libdi»
 30414	shsh = Muz tog'zlardan	«Muz tog'»lardan
@@ -617,13 +651,18 @@ entry_id	before	after
 31097	Fan va turmush2.	«Fan va turmush».
 40031	1Poztik	Poetik
 40220	6ag'ishlayapti	bag'ishlayapti
+40220	Erda hayotning paydo bo'lishi.	Yerda hayotning paydo bo'lishi.
+40220	shsha Yaqin atrofimizni	Yaqin atrofimizni
 40233	0v va qush	ov va qush
 40260	go'sht xaqida	go'sht haqida
 40260	"puling qani7"	«puling qani?»
 40279	70monidan	tomonidan
 40311	kBu yoqdan ham bir\no'nqovi kelib qolganga o'xshaydiz	«Bu yoqdan ham bir\no'nqovi kelib qolganga o'xshaydi»
 40322	kQo'rg'on qurma, boylik to'plama,\ndo'st orttirz	«Qo'rg'on qurma, boylik to'plama,\ndo'st orttir»
+40327	O'Utmoq fl. rvdsh.	O'tmoq fl. rvdsh.
 40368	ovqatr 1	ovqat) 1
+40369	undan yuz o'tirmoq	undan yuz o'girmoq
+40369	yuzimni erga\nqaratgan	yuzimni yerga qaratgan
 40391	, parat 	\N
 40408	AShirq-shirqyo	«Shirq-shirq»
 40419	3aharlanishi	zaharlanishi
@@ -662,3 +701,13 @@ entry_id	before	after
 40541	Ertaga eydiganini	Ertaga yeydiganini
 40542	fa. aa hozirgi	(a. – hozirgi
 40543	(nem. Salve « 10m. salve — yasha,\nsog' bo'l; dastlab olqishlash, salomlashish\n\nma‘nosida	(nem. – yasha, sog' bo'l; dastlab olqishlash, salomlashish ma‘nosida
+40545	(yun. x00p — hayvon, jonivor}	(yun. zoon — hayvon, jonivor)
+20131	juo'jaxo'rozlarni	jo'jaxo'rozlarni
+20131	Yangi er.	Yangi yer.
+28229	1! Ustunga	Ustunga
+40549	(lot. tash « yunon va rim mifologiyasidagi er ma‘budasi Mayya (Mayesta)\nnomidan)	(lot. – yunon va rim mifologiyasidagi yer ma’budasi Mayya nomidan)
+40549	nomi. –	nomi.
+13934	(Y)IT (a. 2,1. – o'lik, o'lgan)	(a. – o'lik, o'lgan)
+13934	shi 0110 birovni arz so'rg'uvchi	Ollo birovni arz so'rg'uvchi
+13934	mayyit yuvkuchi	mayyit yuvg'uchi
+13934	S. Siyoev,\nErug'lik.	S. Siyoyev, Yorug'lik.
