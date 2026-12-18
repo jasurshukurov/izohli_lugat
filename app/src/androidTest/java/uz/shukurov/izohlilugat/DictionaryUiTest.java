@@ -140,8 +140,8 @@ public final class DictionaryUiTest {
             point[0] += target.getWidth() / 2;
             point[1] += target.getHeight() / 2;
         });
-        // Don't wait for a renderer fence between DOWN and UP. On a busy
-        // Android 12L tablet Espresso can turn that wait into a long press.
+        // Don't wait for a renderer fence between DOWN and UP. On busy
+        // devices Espresso can trigger a tooltip instead of a single tap.
         UiAutomation ui = InstrumentationRegistry.getInstrumentation().getUiAutomation();
         long down = SystemClock.uptimeMillis();
         for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
@@ -212,7 +212,7 @@ public final class DictionaryUiTest {
             onView(withId(R.id.search_input)).perform(replaceText("КИТОБ"), pressImeActionButton());
             read("kitob");
             onView(withId(R.id.reader_find)).check(matches(withContentDescription("Izohdan qidirish")));
-            onView(withId(R.id.reader_find)).perform(click());
+            tapAfterTransition(onView(withId(R.id.reader_find)));
             onView(withId(R.id.reader_find)).check(matches(withContentDescription("Qidiruvdan chiqish")));
             onView(withId(R.id.find_close)).check(matches(withContentDescription("Qidiruvni yopish")));
             onView(withId(R.id.find_input)).check(matches(withHint("So‘z yoki ibora")));
@@ -235,7 +235,7 @@ public final class DictionaryUiTest {
         try (ActivityScenario<MainActivity> activity = ActivityScenario.launch(MainActivity.class)) {
             onView(withId(R.id.search_input)).perform(replaceText("bosh"), pressImeActionButton());
             read("bosh");
-            onView(withId(R.id.reader_find)).perform(click());
+            tapAfterTransition(onView(withId(R.id.reader_find)));
             onView(withId(R.id.find_input)).perform(replaceText("zzxx98765"), closeSoftKeyboard());
             await(allOf(withId(R.id.find_count), withText("0/0"), withContentDescription(R.string.no_match)));
             activity.onActivity(screen -> {
@@ -256,11 +256,9 @@ public final class DictionaryUiTest {
         try (ActivityScenario<MainActivity> activity = ActivityScenario.launch(MainActivity.class)) {
             onView(withId(R.id.search_input)).perform(replaceText("bosh"), pressImeActionButton());
             read("bosh");
-            onView(withId(R.id.reader_find)).perform(click());
+            tapAfterTransition(onView(withId(R.id.reader_find)));
             onView(withId(R.id.find_input)).perform(replaceText("a"), closeSoftKeyboard());
             await(allOf(withId(R.id.find_count), withText(startsWith("1/"))));
-            // Reflowing the long article can stall Espresso between DOWN and
-            // UP long enough to open the tooltip instead of taking one step.
             tapAfterTransition(onView(withId(R.id.find_previous)));
             await(allOf(withId(R.id.find_count), not(withText(startsWith("1/")))));
             activity.onActivity(screen -> {
@@ -290,7 +288,7 @@ public final class DictionaryUiTest {
         try (ActivityScenario<MainActivity> activity = ActivityScenario.launch(MainActivity.class)) {
             onView(withId(R.id.search_input)).perform(replaceText("bahor"), pressImeActionButton());
             read("bahor");
-            onView(withId(R.id.reader_find)).perform(click());
+            tapAfterTransition(onView(withId(R.id.reader_find)));
             onView(withId(R.id.find_input)).perform(replaceText("bahor"), closeSoftKeyboard());
             await(allOf(withId(R.id.find_count), withText(startsWith("1/"))));
             int position = 1;
@@ -311,7 +309,7 @@ public final class DictionaryUiTest {
         try (ActivityScenario<MainActivity> ignored = ActivityScenario.launch(MainActivity.class)) {
             onView(withId(R.id.search_input)).perform(replaceText("КИТОБ"), pressImeActionButton());
             read("kitob");
-            onView(withId(R.id.reader_find)).perform(click());
+            tapAfterTransition(onView(withId(R.id.reader_find)));
             onView(withId(R.id.find_input)).perform(replaceText("kitob"), closeSoftKeyboard());
             pressBack();
             await(allOf(withId(R.id.reader_find), withContentDescription("Izohdan qidirish")));
@@ -354,7 +352,7 @@ public final class DictionaryUiTest {
         try (ActivityScenario<MainActivity> activity = ActivityScenario.launch(MainActivity.class)) {
             onView(withId(R.id.search_input)).perform(replaceText("kitob"), pressImeActionButton());
             read("kitob");
-            onView(withId(R.id.reader_find)).perform(click());
+            tapAfterTransition(onView(withId(R.id.reader_find)));
             onView(withId(R.id.find_input)).perform(closeSoftKeyboard());
             activity.onActivity(screen -> {
                 for (int repeat = 0; repeat < 3; repeat++) {
@@ -399,7 +397,7 @@ public final class DictionaryUiTest {
             activity.onActivity(screen -> screen.<EditText>findViewById(R.id.search_input)
                     .onEditorAction(EditorInfo.IME_ACTION_GO));
             read("bahor");
-            onView(withId(R.id.reader_find)).perform(click());
+            tapAfterTransition(onView(withId(R.id.reader_find)));
             onView(withId(R.id.find_input)).perform(replaceText("bahor"), closeSoftKeyboard());
             await(allOf(withId(R.id.find_count), withText(startsWith("1/"))));
             activity.onActivity(screen -> screen.<EditText>findViewById(R.id.find_input)
@@ -570,7 +568,9 @@ public final class DictionaryUiTest {
             read("kitob");
             // A brand new, empty library and repeated saves both crashed older versions.
             await(allOf(withId(R.id.reader_favorite), withContentDescription(save)));
-            onView(withId(R.id.reader_favorite)).perform(click(), click(), click());
+            for (int tap = 0; tap < 3; tap++) {
+                tapAfterTransition(onView(withId(R.id.reader_favorite)));
+            }
             await(allOf(withId(R.id.reader_favorite), withContentDescription(remove)));
             activity.recreate();
             read("kitob");
@@ -588,7 +588,7 @@ public final class DictionaryUiTest {
         try (ActivityScenario<MainActivity> ignored = ActivityScenario.launch(MainActivity.class)) {
             onView(withId(R.id.nav_favorites)).perform(click());
             await(row("kitob"));
-            onView(allOf(withId(R.id.row_favorite), withContentDescription(remove))).perform(click());
+            tapAfterTransition(onView(allOf(withId(R.id.row_favorite), withContentDescription(remove))));
             await(withText(R.string.empty_favorites));
             onView(withId(R.id.nav_dictionary)).perform(click());
             query("kitob");
@@ -641,7 +641,7 @@ public final class DictionaryUiTest {
             Matcher<View> about = allOf(anyOf(withId(R.id.about), withId(R.id.compact_about)),
                     isDisplayingAtLeast(90));
             await(about);
-            onView(about).perform(click());
+            tapAfterTransition(onView(about));
             onView(withId(R.id.about_privacy)).inRoot(isDialog())
                     .check(matches(withText(R.string.privacy_policy))).perform(click());
             onView(withId(android.R.id.message)).inRoot(isDialog())
