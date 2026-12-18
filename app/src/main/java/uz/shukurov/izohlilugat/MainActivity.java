@@ -174,6 +174,8 @@ public final class MainActivity extends AppCompatActivity {
     private void adjustPanes(int width, int height) {
         wide = width >= dp(this, 720);
         boolean compact = height < dp(this, 420);
+        boolean selectionBar = Build.VERSION.SDK_INT >= 37 && selectionToolbar != null
+                && selectionToolbar.getType() == ActionMode.TYPE_PRIMARY;
         int listWidth = wide ? Math.max(dp(this, 340), Math.min(dp(this, 460), width * 42 / 100)) : 0;
         LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) browse.getLayoutParams();
         if (params.width != listWidth) {
@@ -197,7 +199,10 @@ public final class MainActivity extends AppCompatActivity {
         // A landscape keyboard can leave just 100 dp for both the field and a result.
         boolean tight = height < dp(this, 180);
         int inset = dp(this, tight ? 1 : 8);
-        header.setPadding(0, compact ? inset : 0, 0, compact ? inset : dp(this, 18));
+        // The selection bar covers the title row. When the keyboard removes
+        // that row, keep the search and Find fields below the actions.
+        int barHeight = selectionBar ? getResources().getDimensionPixelSize(R.dimen.reader_toolbar_height) : 0;
+        header.setPadding(0, compact ? inset + barHeight : 0, 0, compact ? inset : dp(this, 18));
         int fieldHeight = dp(this, tight ? 48 : 52);
         if (search.getMinimumHeight() != fieldHeight) search.setMinimumHeight(fieldHeight);
         if (search.getMinHeight() != fieldHeight) search.setMinHeight(fieldHeight);
@@ -213,7 +218,7 @@ public final class MainActivity extends AppCompatActivity {
                 ? NavigationBarView.LABEL_VISIBILITY_UNLABELED
                 : NavigationBarView.LABEL_VISIBILITY_LABELED);
         visible(findViewById(R.id.pane_divider), wide);
-        reader.compact(compact);
+        reader.compact(compact && !selectionBar);
         updatePanes();
     }
 
@@ -724,6 +729,32 @@ public final class MainActivity extends AppCompatActivity {
         restorePanel();
     }
 
+    @RequiresApi(23)
+    @Override public ActionMode onWindowStartingActionMode(ActionMode.Callback callback, int type) {
+        if (Build.VERSION.SDK_INT >= 37 && type == ActionMode.TYPE_FLOATING) {
+            // Android 17 dismisses remote selection popups asynchronously.
+            // Rotation can destroy the window before the popup is removed.
+            // Delegate the same text actions to AppCompat's in-window bar.
+            ActionMode local = getWindow().getCallback()
+                    .onWindowStartingActionMode(callback, ActionMode.TYPE_PRIMARY);
+            if (local != null) {
+                selectionToolbar = local;
+                showSelectionBar(true);
+                return local;
+            }
+        }
+        return super.onWindowStartingActionMode(callback, type);
+    }
+
+    private void showSelectionBar(boolean shown) {
+        // Keep the covered controls out of the screen reader's navigation.
+        int importance = shown ? View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                : View.IMPORTANT_FOR_ACCESSIBILITY_AUTO;
+        findViewById(R.id.masthead).setImportantForAccessibility(importance);
+        findViewById(R.id.reader_bar).setImportantForAccessibility(importance);
+        findViewById(R.id.content).requestLayout();
+    }
+
     @Override public void onActionModeStarted(ActionMode mode) {
         super.onActionModeStarted(mode);
         if (Build.VERSION.SDK_INT >= 23 && mode.getType() == ActionMode.TYPE_FLOATING) {
@@ -732,7 +763,12 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     @Override public void onActionModeFinished(ActionMode mode) {
-        if (selectionToolbar == mode) selectionToolbar = null;
+        if (selectionToolbar == mode) {
+            selectionToolbar = null;
+            if (Build.VERSION.SDK_INT >= 37 && mode.getType() == ActionMode.TYPE_PRIMARY) {
+                showSelectionBar(false);
+            }
+        }
         super.onActionModeFinished(mode);
     }
 
@@ -911,7 +947,7 @@ public final class MainActivity extends AppCompatActivity {
         if (Build.VERSION.SDK_INT >= 23 && selectionToolbar != null) {
             ActionMode toolbar = selectionToolbar;
             selectionToolbar = null;
-            toolbar.hide(ActionMode.DEFAULT_HIDE_DURATION);
+            if (toolbar.getType() == ActionMode.TYPE_FLOATING) toolbar.hide(ActionMode.DEFAULT_HIDE_DURATION);
             toolbar.finish();
         }
         progress.removeCallbacks(showProgress);

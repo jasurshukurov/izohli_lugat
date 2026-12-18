@@ -4,6 +4,8 @@ import android.app.Application;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.SharedPreferences;
+import android.graphics.Rect;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.text.Layout;
@@ -365,8 +367,38 @@ public final class ReaderStateTest {
                 + text.getLineTop(text.getLineForOffset(offset));
     }
 
+    @Test @SuppressWarnings("deprecation")
+    public void touchingAVisibleWordDoesNotScrollTheEntireDefinitionIntoView() {
+        try (ActivityScenario<MainActivity> activity = ActivityScenario.launch(MainActivity.class)) {
+            activity.onActivity(screen -> {
+                EditText field = screen.findViewById(R.id.search_input);
+                field.setText("bosh");
+                field.onEditorAction(EditorInfo.IME_ACTION_SEARCH);
+            });
+            awaitLayout(activity, R.id.reader_definition);
+            InstrumentationRegistry.getInstrumentation().setInTouchMode(true);
+            activity.onActivity(screen -> {
+                ScrollView scroll = screen.findViewById(R.id.reader_scroll);
+                TextView article = screen.findViewById(R.id.reader_definition);
+                assertTrue(article.getHeight() > scroll.getHeight());
+                assertTrue(article.isInTouchMode());
+                scroll.scrollTo(0, 0);
+                assertTrue(article.requestFocus());
+                assertEquals(0, scroll.getScrollY());
+                // Some OS versions request the full bounds again from onFocusChanged.
+                article.requestRectangleOnScreen(new Rect(0, 0, article.getWidth(), article.getHeight()), true);
+                assertEquals(0, scroll.getScrollY());
+                // A drag handle or accessibility action still needs to reveal
+                // a particular line beyond the bottom of the viewport.
+                int end = article.getHeight();
+                article.requestRectangleOnScreen(new Rect(0, end - 24, 40, end), true);
+                assertTrue(scroll.getScrollY() > 0);
+            });
+        }
+    }
+
     @Test @SdkSuppress(minSdkVersion = 23)
-    public void recreationFinishesTheFloatingSelectionToolbar() {
+    public void recreationFinishesTheSelectionToolbar() {
         AtomicBoolean finished = new AtomicBoolean();
         try (ActivityScenario<MainActivity> activity = ActivityScenario.launch(MainActivity.class)) {
             activity.onActivity(screen -> {
@@ -384,6 +416,12 @@ public final class ReaderStateTest {
                     @Override public void onDestroyActionMode(ActionMode mode) { finished.set(true); }
                 }, ActionMode.TYPE_FLOATING);
                 assertNotNull(toolbar);
+                assertFalse(finished.get());
+                if (Build.VERSION.SDK_INT >= 37) {
+                    assertEquals(ActionMode.TYPE_PRIMARY, toolbar.getType());
+                    assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS,
+                            screen.findViewById(R.id.masthead).getImportantForAccessibility());
+                }
             });
             InstrumentationRegistry.getInstrumentation().waitForIdleSync();
             activity.recreate();

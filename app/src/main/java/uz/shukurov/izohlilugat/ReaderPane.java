@@ -474,7 +474,7 @@ final class ReaderPane {
 
     private final class LookUpSelection implements ActionMode.Callback {
         @Override public boolean onCreateActionMode(ActionMode mode, Menu menu) {
-            menu.add(Menu.NONE, R.id.reader_definition, Menu.NONE, R.string.search_dictionary);
+            menu.add(Menu.NONE, R.id.lookup_selection, Menu.NONE, R.string.search_dictionary);
             return true;
         }
 
@@ -483,7 +483,7 @@ final class ReaderPane {
         }
 
         @Override public boolean onActionItemClicked(ActionMode mode, MenuItem item) {
-            if (item.getItemId() != R.id.reader_definition) return false;
+            if (item.getItemId() != R.id.lookup_selection) return false;
             int start = definition.getSelectionStart(), end = definition.getSelectionEnd();
             String text = definition.getText().toString();
             if (start < 0 || end < 0 || start == end || Math.max(start, end) > text.length()) return false;

@@ -25,6 +25,15 @@
         <item name="android:navigationBarColor">@color/nav_bar</item>
         <item name="android:windowActionModeOverlay">true</item>
         <item name="windowActionModeOverlay">true</item>
+        <item name="actionModeStyle">@style/SelectionBar</item>
+        <item name="android:textColorHighlight">@color/accent_tint</item>
+    </style>
+
+    <style name="SelectionBar" parent="Widget.Material3.ActionMode">
+        <item name="background">@color/chrome</item>
+        <item name="backgroundSplit">@color/chrome</item>
+        <item name="height">@dimen/reader_toolbar_height</item>
+        <item name="android:minHeight">@dimen/reader_toolbar_height</item>
     </style>
 
     <style name="IconButton">

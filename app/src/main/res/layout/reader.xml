@@ -11,7 +11,7 @@
         android:baselineAligned="false"
         android:background="@color/chrome"
         android:gravity="center_vertical"
-        android:minHeight="60dp"
+        android:minHeight="@dimen/reader_toolbar_height"
         android:orientation="horizontal"
         android:paddingStart="6dp"
         android:paddingEnd="6dp">
@@ -125,7 +125,7 @@
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <ScrollView
+        <uz.shukurov.izohlilugat.ArticleScrollView
             android:id="@+id/reader_scroll"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
@@ -195,7 +195,7 @@
                     android:textIsSelectable="true"
                     android:textSize="18sp" />
             </LinearLayout>
-        </ScrollView>
+        </uz.shukurov.izohlilugat.ArticleScrollView>
 
         <ScrollView
             android:id="@+id/reader_state"
