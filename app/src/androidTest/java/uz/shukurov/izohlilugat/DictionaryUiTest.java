@@ -259,7 +259,10 @@ public final class DictionaryUiTest {
             onView(withId(R.id.reader_find)).perform(click());
             onView(withId(R.id.find_input)).perform(replaceText("a"), closeSoftKeyboard());
             await(allOf(withId(R.id.find_count), withText(startsWith("1/"))));
-            onView(withId(R.id.find_previous)).perform(click());
+            // Reflowing the long article can stall Espresso between DOWN and
+            // UP long enough to open the tooltip instead of taking one step.
+            tapAfterTransition(onView(withId(R.id.find_previous)));
+            await(allOf(withId(R.id.find_count), not(withText(startsWith("1/")))));
             activity.onActivity(screen -> {
                 TextView count = screen.findViewById(R.id.find_count);
                 int total = LookupText.matches(screen.<TextView>findViewById(R.id.reader_definition)
@@ -277,7 +280,7 @@ public final class DictionaryUiTest {
                 }
                 assertEquals(count.length(), count.getLayout().getLineEnd(count.getLineCount() - 1));
             });
-            onView(withId(R.id.find_next)).perform(click());
+            tapAfterTransition(onView(withId(R.id.find_next)));
             await(allOf(withId(R.id.find_count), withText(startsWith("1/"))));
             assertEquals(1, DictionaryRepository.get(app).count(Section.HISTORY, ""));
         }
