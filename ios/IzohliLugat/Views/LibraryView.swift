@@ -307,7 +307,7 @@ struct LibraryView: View {
             Text(countLabel)
                 .font((typeSize.isAccessibilitySize ? Font.caption : .subheadline).weight(.medium))
                 .foregroundColor(Color(Ink.secondary))
-                .lineLimit(1)
+                .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
                 .minimumScaleFactor(0.45)
                 .accessibilityIdentifier("browse.count")
             Spacer(minLength: 2)
@@ -315,7 +315,9 @@ struct LibraryView: View {
                 Button { show(.alphabet) } label: {
                     HStack(spacing: 6) {
                         Text("Alifbo")
-                        Image(systemName: "chevron.down").font(.caption.bold())
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: min(tabSize, 17), weight: .bold))
+                            .accessibilityHidden(true)
                     }
                     .font((typeSize.isAccessibilitySize ? Font.caption : .subheadline).weight(.semibold))
                     .lineLimit(1)
