@@ -1,5 +1,59 @@
 # Release checks
 
+## Android 4.0.2 (8) and iOS 1.0 (3)
+
+These results describe the follow-up builds on this branch. Android 4.0 (6) is the earlier Play release. The emulator APKs used a local test key. Before submitting 4.0.2 to Google Play we checked the signed bundle against the unsigned build and the 4.0 upload certificate. For Apple, Xcode exported the device archive with an App Store provisioning profile and uploaded version 1.0, build 3. The development IPA and Simulator ZIP are separate test packages.
+
+App Store Connect received iOS 1.0 (3) for review on December 21, 2026 at 8:58 PM Pacific time. The submission included five original simulator screenshots for each of the iPhone 17 Pro, iPhone Duo and 13-inch iPad Pro. Google Play confirmed full production rollout of 4.0.2 in all 178 selected countries and regions on December 21, 2026 (Pacific time).
+
+### Dictionary, search and reading
+
+Both apps contain the same [dictionary](lexicon.md). Rebuilding from the two historical Git objects produced the same file byte for byte. Its SHA-256 is `302d04bb15900cfd0f6f090b7f9f8c2bf699c68010872b2f78ce613ef1a742df`. SQLite integrity and foreign-key checks passed.
+
+- All 54 host tests passed with Python, JDK 21 and the macOS Swift compiler. Run `python3 -m unittest discover -s tools` from the project root. Run `python3 tools/lexicon.py --verify-sources` to compare the historical inputs.
+- [The reader tests](../tools/test_readers.py) compare every article to the dictionary validator. Both readers agreed on 10,225 introductory notes and 25,886 numbered meanings in 9,636 articles. Every range, preview and jump list matched. There were 2,378 articles with jump lists.
+- [The search tests](../tools/test_search_index.py) exercise the original UTF-16 ranges in both readers. Four combinations of accents and variation selectors for each of 31,734 distinct headwords produced 126,936 Find checks per platform.
+- A separate comparison submitted all 44,546 distinct headwords and aliases to the Android and iOS search implementations. They agreed on 43,374 unique destinations and 1,172 choices between meanings. Another 576 inflected or competing forms and 1,040 Unicode inputs agreed on ordering, suggestions and the action taken on Return.
+- An audit of the old books checked each heading with and without an original ID. All 73,828 lookups for dictionary entries reached the expected destination. Two lookups for a non-dictionary title page were intentionally excluded. This measures compatibility with the recorded source mappings. The [editorial limitations](lexicon.md) still apply.
+
+### Android checks
+
+All 47 local JVM tests passed. Debug and release lint each reported zero errors and 13 warnings. Six concern dependency versions retained for Android 5 compatibility, four concern inflating dialog content without a parent, two concern launcher resources and one concerns a manifest attribute for newer Android versions. The original launcher and `#EDBE2E` gold remain in use. All ten packaged launcher images matched 4.0.
+
+Bundletool generated 246 split APKs. Every APK passed signature and alignment checks. We also checked package selection for 17 combinations of SDK level, CPU architecture, language and density. The profiles included ARM, ARM64, x86 and x86-64. Device runs used ARM64 emulators.
+
+The completed runs covered every Android API level from 21 through 37. All 1,643 instrumented checks passed across those runs. APIs 21 and 22 each ran 94 checks. Every later API ran 97. The optimized app also opened offline and showed all 32,662 entries on each emulator, including Android 17 with 16 KB pages. A clean rebuild from `eb8779d` produced the same app payload in all 246 split APKs. Only version control metadata and signatures differed.
+
+The first Android 8.0 run timed out after returning from a settings change in another window. The text size updated, but the reader stayed open after a simulated Back tap. All 24 attempts with touch tracing received both events and invoked the button. The unchanged 97-test suite passed on a fresh boot. The original timeout remains unexplained.
+
+On Android 5.0, restoring a 3.1 library from its files preserved the bookmark and history for *abad*. On Android 14, the emulator’s local backup transport restored the 3.2 database byte for byte. The bookmark and history for *agentlik* survived two launches of the optimized app. This exercise did not use a Google account or a cloud backup.
+
+During development, rotating with a remote text selection toolbar leaked a window on all 12 Android 17 rotations. The in-window toolbar completed the same 12 rotations with zero leaks. A long press on *Shaxmatga* kept the page still and looked up just that word. We checked the search and Find fields with the keyboard open, including the dark theme.
+
+In-place upgrades from 4.0 to 4.0.2 on Android 5.0 and 17 kept the same installation time, reader settings, history and bookmark. A bookmark for the corrected heading *yig‘iq* still opened the same article. Searching for the old spelling *yiriq* showed the exact entry first. After a background process restart on Android 17, the reader returned to match 9 of 411 for *bosh*. All 858,112 pixels in the compared passage matched. A second restart restored a draft text size of 20, and cancelling restored 19.
+
+The optimized split APKs completed 6,800 randomized input events on Android 5.0 and 11,800 on Android 17. Logs showed no app crashes, unresponsive app reports or leaked windows in those five runs. Each run ended with a successful restart.
+
+On Android 5.0.2 the final frame of a cancelled fling could override a newer scroll. A mouse wheel moved the passage 672 pixels, then the next frame returned to zero. After the fix the next frame retained all 672 pixels. The repeated restore test passed 18 times with a frame forced between the scroll and the activity recreation.
+
+One intermediate debug run on Android 5.1.1 ended in a native segmentation fault during a migration test. There was no usable native trace. The targeted test, repeated repository tests and three fresh emulators running the intermediate 92-test suite all passed. The cause remains unknown.
+
+### Apple checks
+
+On an iPhone 17 Pro running iOS 26.3.1, 67 unit tests and 13 of 14 UI tests passed in one run. XCTest could not read the main window during launch for the remaining test (`kAXErrorServerNotFound`). The same test passed separately on that simulator without changing the code. It checks that opening *kitob* and returning to the list dismisses the search keyboard. We found no app crash report for the run. The optimized simulator build also opened with all 32,662 entries.
+
+The iPad Pro 13-inch (M5) on iPadOS 27.2 and the iPhone Duo on iOS 27.2 each passed 67 unit tests and 14 UI tests at standard text size. The iPad mini passed all 81 checks at both standard and maximum accessibility size. An earlier iPad mini run stalled in the test runner after an intentional app termination. It completed on a fresh simulator.
+
+At maximum text size, dark appearance and increased contrast, the iPhone Duo passed 80 checks and timed out while XCTest generated a tap on the search field. The same test passed in isolation with those settings. We stopped an additional repeat of the full suite during high system load. The interrupted run is excluded from the totals.
+
+An iPhone SE on iOS 26.3.1 exposed incorrect estimated line positions when opening a distant phrase or Find match. The reader now lays out the article continuously and waits until the view has a size. Tests cover a second navigation command before layout, a zero-sized intermediate layout and manual scrolling away from a match.
+
+A Swift host test exercised 360 changes across four windows with pending searches, submissions and letter jumps. All windows agreed on the resulting library state. Another test retried a damaged library 400 times. It kept the file unchanged, left the book readable and held the open file descriptor count at four.
+
+### Scope
+
+The iOS deployment target is 15.0. It was checked at build time. The available simulator runs do not establish behavior on iOS 15–18. We used emulators and simulators without physical device, manual TalkBack or manual VoiceOver testing. These checks cannot certify every OEM keyboard, accessibility service, spelling or quotation.
+
 ## Reader accessibility follow-up
 
 Android 4.0.1 (7) and iOS 1.0 (2) distinguish the definition search toggle, input and close button for screen readers. The toggle changes from **Izohdan qidirish** to **Qidiruvdan chiqish** while search is open. The field prompts for **So‘z yoki ibora**. The × control announces **Qidiruvni yopish**.
