@@ -2,7 +2,7 @@
 
 O‘zbekcha so‘zlarning ma’nosini internetsiz qidiring. **Kitob**, **китоб** yoki **kitoblarimdan** deb yozib ko‘ring. Izohlar va misollar o‘zbek tilida, lotin yozuvida berilgan.
 
-[Google Play](https://play.google.com/store/apps/details?id=uz.shukurov.izohlilugat) · [iPhone va iPad](ios/README.md) · [Lug‘at manbalari](docs/lexicon.md) · [Sinov natijalari](docs/testing.md)
+[Google Play](https://play.google.com/store/apps/details?id=uz.shukurov.izohlilugat) · [iPhone va iPad](ios/README.md) · [Lug‘at manbalari](docs/lexicon.md) · [Sinov natijalari](docs/testing.md) · [Yordam](docs/support.md) · [Maxfiylik siyosati](docs/privacy.md)
 
 <p>
   <img src="screenshots/android-search.png" height="366" alt="Android telefonida kitob so‘zini qidirish">
